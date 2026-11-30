@@ -2,6 +2,7 @@ import type { ProcLog } from "../core/procs";
 import type { Farm, Order } from "../core/farm";
 import type { Market } from "../core/engine";
 import type { LedgerEntry } from "../core/ledger";
+import type { NftTrade } from "../core/nftActivity";
 import type { TimerGroup } from "../core/timers";
 
 export interface Snapshot { at: number; farmActivity: Record<string, number> }
@@ -25,10 +26,15 @@ export interface AppState {
   ledger: LedgerEntry[];
   /** Pops of chance skills (Money Tree) seen between farm readings. */
   procs?: ProcLog;
+  /** NFT purchases and sales, newest first. */
+  nft?: NftTrade[];
 }
 
 /** A move typed by hand in the ledger tab, in dollars. */
 export interface ManualEntry { at: number; usd: number; label: string }
+
+/** An NFT trade typed by hand: price in FLOWER, and its $ value then when known. */
+export interface ManualNft { at: number; side: "buy" | "sell"; item: string; flower: number; usd?: number }
 
 export interface Settings { apiKey: string; farmId: string; apiBase: string }
 
@@ -59,6 +65,10 @@ export interface HarvestBridge {
   openExternal(url: string): void;
   addEntry(e: ManualEntry): Promise<AppState>;
   removeEntry(id: string): Promise<AppState>;
+  addNft(t: ManualNft): Promise<AppState>;
+  /** Corrects a trade's price in FLOWER. */
+  editNft(id: string, flower: number): Promise<AppState>;
+  removeNft(id: string): Promise<AppState>;
   /** Writes a renderer error to the crash journal. */
   log(level: "warn" | "error", where: string, message: string): void;
   /** Opens the folder that holds the crash journal. */

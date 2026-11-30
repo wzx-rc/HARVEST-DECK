@@ -1,5 +1,6 @@
 import type { Farm } from "./farm";
 import type { Market } from "./engine";
+import { itemDiff, metaTrades, type MetaTrade } from "./nftActivity";
 
 /** What the ledger keeps of each farm reading. Small on purpose: one is stored per hour. */
 export interface FarmMeta {
@@ -14,6 +15,10 @@ export interface FarmMeta {
   /** Pending orders paid in FLOWER. */
   flowerOrders: Record<string, { npc: string; sfl: number }>;
   delivered: Record<string, number>;
+  /** Open marketplace listings and offers for NFTs, to price NFT trades exactly. */
+  trades?: Record<string, MetaTrade>;
+  /** Buds are listed in `items` (readings before this field did not). */
+  buds?: true;
 }
 
 export type EntryKind = "withdraw" | "delivery" | "purchase" | "sale" | "spend" | "income" | "manual";
@@ -41,6 +46,7 @@ export function metaOf(farm: Farm, at: number, market: Market): FarmMeta {
   for (const [k, v] of Object.entries(farm.wardrobe ?? {})) {
     if ((market.nftFloors[k] ?? 0) >= WEARABLE_MIN && v > 0) items[`👕 ${k}`] = v;
   }
+  for (const id of Object.keys(farm.buds ?? {})) items[`Bud #${id}`] = 1;
   const flowerOrders: FarmMeta["flowerOrders"] = {};
   for (const o of farm.delivery?.orders ?? []) if (o.reward?.sfl) flowerOrders[o.id] = { npc: o.from, sfl: o.reward.sfl };
   const delivered: Record<string, number> = {};
@@ -48,12 +54,28 @@ export function metaOf(farm: Farm, at: number, market: Market): FarmMeta {
   return {
     at, usd: market.flowerUsd, balance: Number(farm.balance ?? 0), withdrawn: farm.bank?.withdrawnAmount ?? 0,
     soldCount: farm.trades?.soldCount ?? 0, items, flowerOrders, delivered,
+    trades: metaTrades(farm.trades), buds: true,
   };
 }
 
 const names = (m: Record<string, number>) => Object.entries(m).map(([k, n]) => (n > 1 ? `${k} ×${n}` : k).replace("👕 ", "")).join(", ");
 
 /** FLOWER moves between two readings, split by cause. Whatever is left is a purchase, a sale or in-game spending. */
+/** FLOWER paid for deliveries between two readings, and who paid it. */
+function deliveredBetween(a: FarmMeta, b: FarmMeta) {
+  let delivered = 0;
+  const who: string[] = [];
+  for (const [id, o] of Object.entries(a.flowerOrders)) {
+    if (!b.flowerOrders[id] && (b.delivered[o.npc] ?? 0) > (a.delivered[o.npc] ?? 0)) { delivered += o.sfl; who.push(o.npc); }
+  }
+  return { delivered, who };
+}
+
+/** FLOWER that moved between two readings other than withdrawals and deliveries: purchases, sales, spending. */
+export function restBetween(a: FarmMeta, b: FarmMeta): number {
+  return b.balance - a.balance + (b.withdrawn - a.withdrawn) - deliveredBetween(a, b).delivered;
+}
+
 export function diffMeta(a: FarmMeta, b: FarmMeta): LedgerEntry[] {
   const out: LedgerEntry[] = [];
   const usd = b.usd;
@@ -64,19 +86,11 @@ export function diffMeta(a: FarmMeta, b: FarmMeta): LedgerEntry[] {
   const withdrawn = b.withdrawn - a.withdrawn;
   push("withdraw", -withdrawn, "Retrait vers le portefeuille");
 
-  let delivered = 0;
-  const who: string[] = [];
-  for (const [id, o] of Object.entries(a.flowerOrders)) {
-    if (!b.flowerOrders[id] && (b.delivered[o.npc] ?? 0) > (a.delivered[o.npc] ?? 0)) { delivered += o.sfl; who.push(o.npc); }
-  }
+  const { delivered, who } = deliveredBetween(a, b);
   push("delivery", delivered, "Livraisons payées en FLOWER", who.join(", "));
 
-  const gained: Record<string, number> = {}, lost: Record<string, number> = {};
-  for (const k of new Set([...Object.keys(a.items), ...Object.keys(b.items)])) {
-    const d = (b.items[k] ?? 0) - (a.items[k] ?? 0);
-    if (d > 0) gained[k] = d; else if (d < 0) lost[k] = -d;
-  }
-  const rest = b.balance - a.balance + withdrawn - delivered;
+  const { gained, lost } = itemDiff(a, b);
+  const rest = restBetween(a, b);
   if (rest < 0) push(Object.keys(gained).length ? "purchase" : "spend", rest, Object.keys(gained).length ? "Achats" : "Dépenses en jeu", names(gained) || undefined, Object.keys(gained).length > 0);
   else push(b.soldCount > a.soldCount || Object.keys(lost).length ? "sale" : "income", rest, b.soldCount > a.soldCount || Object.keys(lost).length ? "Ventes" : "Autres gains", names(lost) || undefined, Object.keys(lost).length > 0);
   return out;

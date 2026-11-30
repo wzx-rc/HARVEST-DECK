@@ -28,7 +28,11 @@ export interface Farm {
   balance?: string | number;
   coins?: number;
   bank?: { withdrawnAmount?: number };
-  trades?: { soldCount?: number };
+  trades?: {
+    soldCount?: number;
+    listings?: Record<string, { collection?: string; items?: Record<string, number>; sfl?: number; tax?: number; fulfilledAt?: number }>;
+    offers?: Record<string, { collection?: string; items?: Record<string, number>; sfl?: number; clearedAt?: number; fulfilledAt?: number }>;
+  };
   wardrobe?: Record<string, number>;
   // Read by the farm value tab.
   buds?: Record<string, { type?: string; stem?: string; aura?: string; coordinates?: unknown }>;
