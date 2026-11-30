@@ -2,6 +2,8 @@ import data from "./data/skills.json";
 import { Engine, type CategoryKey, type Market, type Rates, type Report } from "./engine";
 import { animals, type Farm } from "./farm";
 import { COINS_PER_FLOWER, CROPS, cropTier, SKILL_RANKS, SPLIT_SKILLS } from "./gameData";
+import { forecast } from "./moneyTree";
+import { treeMults } from "./procs";
 
 /**
  * Skill tree analysis: what each skill brings on this farm, and the best tree for the points.
@@ -182,6 +184,14 @@ export function valueSkills(farm: Farm, rates: Rates, market: Market): SkillValu
   return SKILL_DEFS.filter((d) => !d.disabled).map((def) => {
     const current = Math.max(0, Math.min(Math.floor(owned[def.name] ?? 0), def.maxLevel));
     const levels = [...Array(def.maxLevel)].map((_, i) => i + 1);
+    if (def.name === "Money Tree" && farm.id) {
+      // The game's draws are fixed (moneyTree.ts): value each rank by the pops of the next 30 days
+      // of chops at the measured pace, not by the luck of the last 30 days.
+      const mults = treeMults(farm);
+      const value = levels.map((r) => forecast(farm.id!, farm.farmActivity ?? {}, rates, mults, r)
+        .reduce((a, k) => a + k.month.coins, 0) / 30 / COINS_PER_FLOWER);
+      return { def, current, value, how: "engine" as const, cat: "wood" as CategoryKey };
+    }
     if (ENGINE_SKILLS.has(def.name)) {
       const none = new Engine(farm, rates, market, { removeSkills: [def.name] }).report();
       const value = levels.map((r) => new Engine(farm, rates, market, { skills: { [def.name]: r } }).report().net - none.net);
