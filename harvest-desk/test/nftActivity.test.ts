@@ -54,6 +54,30 @@ describe("tradesBetween", () => {
   });
 });
 
+describe("tradesBetween filters", () => {
+  const floors: Record<string, number> = { "Easter Bunny": 19, "Black Sheep Onesie": 2324, "Rock Golem": 363 };
+  const floorOf = (k: string) => floors[k.replace("👕 ", "")];
+
+  it("leaves out resources and items priced near the ledger's 20 FL line", () => {
+    const a = meta(0, 1000, { Parsnip: 200, "Easter Bunny": 1 }, {});
+    const b = meta(H, 1100, {}, {});
+    expect(tradesBetween(a, b, restBetween(a, b), floorOf)).toEqual([]);
+  });
+
+  it("between older readings, drops items that appear with no FLOWER spent", () => {
+    const a = meta(0, 1000, {}, undefined);
+    const b = meta(20 * H, 1200, { "👕 Black Sheep Onesie": 1 }, undefined);
+    expect(tradesBetween(a, b, restBetween(a, b), floorOf)).toEqual([]);
+  });
+
+  it("keeps a purchase over a long gap when the FLOWER spent matches, with the time window", () => {
+    const a = meta(0, 1000, {}, undefined);
+    const b = meta(20 * H, 600, { "Rock Golem": 1 }, {});
+    const [t] = tradesBetween(a, b, restBetween(a, b), floorOf);
+    expect(t).toMatchObject({ item: "Rock Golem", how: "unknown", after: 0, at: 20 * H });
+  });
+});
+
 describe("mergeTrades", () => {
   it("keeps a corrected price and does not add the same trade twice", () => {
     const first = between(meta(0, 1000, {}), meta(H, 700, { Nancy: 1 }));

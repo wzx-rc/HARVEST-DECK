@@ -56,11 +56,13 @@ export function NftActivityView({ state, onAdd, onEdit, onRemove }: {
   const list = useMemo(() => all.filter((t) => now - t.at <= days * DAY).sort((a, b) => b.at - a.at), [all, now, days]);
   const since = state.ledger.length ? Math.min(...state.ledger.map((e) => e.at)) : now;
 
+  const unpriced = list.filter((t) => !t.flower).length;
   const bought = list.filter((t) => t.side === "buy" && t.flower);
   const sold = list.filter((t) => t.side === "sell" && t.flower);
   const sum = (l: NftTrade[], f: (t: NftTrade) => number) => l.reduce((a, t) => a + f(t), 0);
   const held = bought.filter((t) => owns(state.farm, t) && floorNow(t, state.market));
   const resale = sum(held, (t) => floorNow(t, state.market)! * (1 - MARKET_TAX) * t.qty);
+  const missing = unpriced ? ` · ${unpriced} sans prix, non compté${unpriced > 1 ? "s" : ""}` : "";
   const paidHeld = sum(held, (t) => t.flower!);
   const profile = state.farmId ? `https://sunflower-land.com/play/#/marketplace/profile/${state.farmId}/history` : "https://sunflower-land.com/play/#/marketplace";
 
@@ -78,10 +80,10 @@ export function NftActivityView({ state, onAdd, onEdit, onRemove }: {
       <div className="kpis">
         <div className="kpi"><div className="l">Acheté</div>
           <div className="v neg">{fl(sum(bought, (t) => t.flower!))}<Usd v={sum(bought, (t) => t.flower! * (t.rate ?? rate))} /></div>
-          <div className="d dim">{bought.length ? `${bought.length} achat${bought.length > 1 ? "s" : ""}, en $ au cours du jour` : "Aucun achat sur la période"}</div></div>
+          <div className="d dim">{bought.length ? `${bought.length} achat${bought.length > 1 ? "s" : ""}, en $ au cours du jour${missing}` : "Aucun achat sur la période"}</div></div>
         <div className="kpi"><div className="l">Vendu</div>
           <div className="v pos">{fl(sum(sold, (t) => t.net ?? t.flower!))}<Usd v={sum(sold, (t) => (t.net ?? t.flower!) * (t.rate ?? rate))} /></div>
-          <div className="d dim">{sold.length ? "Reçu après la taxe de 10 %" : "Aucune vente sur la période"}</div></div>
+          <div className="d dim">{sold.length ? `Reçu après la taxe de 10 %${missing}` : "Aucune vente sur la période"}</div></div>
         <div className="kpi"><div className="l">Si tu revends tes achats</div>
           <div className={"v " + (resale - paidHeld >= 0 ? "gold" : "neg")}>{held.length ? signedFl(resale - paidHeld) : "—"}{held.length ? <Usd v={(resale - paidHeld) * rate} /> : null}</div>
           <div className="d dim">{held.length ? `${fl(resale)} au plancher, taxe déduite, contre ${fl(paidHeld)} payés` : "Rien d'acheté encore en ta possession"}</div></div>
@@ -121,7 +123,8 @@ const Usd = ({ v }: { v: number }) => <>{" "}<small className="usd">{"/ " + usd
 
 function Row({ t, state, rate, open: isOpen, onToggle }: { t: NftTrade; state: AppState; rate: number; open: boolean; onToggle: () => void }) {
   const url = marketUrl(t);
-  const floor = floorNow(t, state.market);
+  const unit = floorNow(t, state.market);
+  const floor = unit ? unit * t.qty : undefined;
   const paid = t.flower;
   // Buy: what selling it now at the floor would leave, minus what was paid. Sale: how the floor moved since.
   const gap = paid && floor ? (t.side === "buy" ? floor * (1 - MARKET_TAX) - paid : floor - paid) : undefined;
@@ -129,7 +132,10 @@ function Row({ t, state, rate, open: isOpen, onToggle }: { t: NftTrade; state: A
   return (
     <tr className={"nftrow" + (isOpen ? " open" : "")} onClick={onToggle} tabIndex={0} aria-expanded={isOpen}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onToggle(); } }}>
-      <td><b>{date(t.at)}</b><span>{time(t.at)}</span></td>
+      <td title={t.after ? "L'app était fermée : l'échange a eu lieu entre ces deux relevés." : undefined}>
+        {t.after ? <><b>{date(t.after) === date(t.at) ? date(t.at) : `${date(t.after)} – ${date(t.at)}`}</b><span>entre {time(t.after)} et {time(t.at)}</span></>
+          : <><b>{date(t.at)}</b><span>{time(t.at)}</span></>}
+      </td>
       <td>
         <div className="nftname">
           <ItemImage name={t.item} fallback="nft" size={28} />

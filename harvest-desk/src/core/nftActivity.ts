@@ -32,6 +32,8 @@ export interface NftTrade {
   rateGuess?: boolean;
   /** Removed by hand from the list (kept so the next reading does not add it again). */
   hidden?: boolean;
+  /** The readings were far apart: the trade happened between this time and `at`. */
+  after?: number;
 }
 
 /** An open offer or listing of ours, for an NFT. Items use the ledger's keys ("👕 " before wearables). */
@@ -79,9 +81,27 @@ export function itemDiff(a: FarmMeta, b: FarmMeta) {
 
 const collectionOf = (key: string): NftTrade["collection"] => key.startsWith(W) ? "wearables" : key.startsWith("Bud #") ? "buds" : "collectibles";
 
-/** Trades of NFTs between two readings. `rest` is the FLOWER that moved for purchases, sales and spending. */
-export function tradesBetween(a: FarmMeta, b: FarmMeta, rest: number): NftTrade[] {
-  const { gained, lost } = itemDiff(a, b);
+/** NFTs only: the ledger's items also hold resources that sell for a few FLOWER (Parsnip…). */
+const isNft = (key: string) => key.startsWith(W) || /^Bud #\d+$/.test(key) || PLACEABLE.has(key);
+
+/**
+ * The ledger keeps an item only while its floor is at least 20 FL (5 FL for a wearable), so an item
+ * priced near that line comes and goes with the market: it is left out. Same threshold as ledger.ts.
+ */
+const nearThreshold = (key: string, floor: number | undefined) =>
+  floor !== undefined && !key.startsWith("Bud #") && floor < (key.startsWith(W) ? 5 : 20) * 1.6;
+
+/**
+ * Trades of NFTs between two readings. `rest` is the FLOWER that moved for purchases, sales and spending.
+ * `floorOf` gives today's floor of an item (ledger key), to drop items priced near the ledger's threshold
+ * and, between readings made before trades were stored, items that came or went without FLOWER to match.
+ */
+export function tradesBetween(a: FarmMeta, b: FarmMeta, rest: number, floorOf: (key: string) => number | undefined = () => undefined): NftTrade[] {
+  const diff = itemDiff(a, b);
+  const keep = (m: Record<string, number>) => Object.fromEntries(Object.entries(m).filter(([k]) => isNft(k) && !nearThreshold(k, floorOf(k))));
+  const gained = keep(diff.gained), lost = keep(diff.lost);
+  // Readings older than this version stored no trades: an item that moved needs FLOWER moving with it.
+  const legacy = !a.trades;
   const out: NftTrade[] = [];
   const nGained = Object.keys(gained).length, nLost = Object.keys(lost).length;
   const short = b.at - a.at <= ESTIMATE_GAP;
@@ -96,13 +116,15 @@ export function tradesBetween(a: FarmMeta, b: FarmMeta, rest: number): NftTrade[
     return undefined;
   };
   const base = (side: NftTrade["side"], key: string, qty: number): NftTrade => ({
-    id: `${side}:${key.replace(W, "")}:${b.at}`, at: b.at, side, item: key.replace(W, ""), collection: collectionOf(key), qty, rate: b.usd, how: "unknown",
+    id: `${side}:${key.replace(W, "")}:${b.at}`, at: b.at, side, item: key.replace(W, ""), collection: collectionOf(key), qty: Math.round(qty), rate: b.usd, how: "unknown",
+    ...(short ? {} : { after: a.at }),
   });
   for (const [key, qty] of Object.entries(gained)) {
     const t = base("buy", key, qty);
     const offer = closed("offer", key);
     if (offer && Object.keys(offer.items).length === 1) Object.assign(t, { flower: offer.sfl, how: "offer" });
     else if (short && nGained === 1 && nLost === 0 && rest < 0) Object.assign(t, { flower: -rest, how: "estimate" });
+    if (legacy && !(rest < 0 && -rest >= (floorOf(key) ?? 0) * 0.25)) continue;
     out.push(t);
   }
   for (const [key, qty] of Object.entries(lost)) {
@@ -112,6 +134,7 @@ export function tradesBetween(a: FarmMeta, b: FarmMeta, rest: number): NftTrade[
       Object.assign(t, { flower: listing.sfl, net: listing.sfl - (listing.tax ?? listing.sfl * MARKET_TAX), how: "listing" });
       if (listing.done) { t.at = listing.done; t.id = `sell:${t.item}:${listing.done}`; }
     } else if (short && nLost === 1 && nGained === 0 && rest > 0) Object.assign(t, { flower: rest / (1 - MARKET_TAX), net: rest, how: "estimate" });
+    if (legacy && !(rest > 0 && b.soldCount > a.soldCount && rest >= (floorOf(key) ?? 0) * 0.25)) continue;
     out.push(t);
   }
   return out;
@@ -152,6 +175,10 @@ export function floorNow(t: Pick<NftTrade, "item" | "collection">, market: Marke
   }
   return market.nftFloors[t.item] ?? (t.collection === "wearables" ? market.wearableSales?.[t.item] : market.prices[t.item]);
 }
+
+/** `floorOf` for tradesBetween, from today's market. */
+export const floorOfKey = (market: Market | undefined) => (key: string) =>
+  floorNow({ item: key.replace(W, ""), collection: collectionOf(key) }, market);
 
 /** Item name as typed by hand → collection, or undefined when the game has no such NFT. */
 export function collectionFor(name: string): NftTrade["collection"] | undefined {
