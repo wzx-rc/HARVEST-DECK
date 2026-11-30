@@ -506,3 +506,64 @@ html.widget-mode #root{height:100%}
 .goal-tile .badge{grid-column:2;justify-self:start;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.06)}
 .goal-tile .badge.pos{color:var(--sheep)}.goal-tile .badge.gold{color:var(--gold)}.goal-tile .badge.neg{color:var(--loss)}
 .kpi .v small.usd{font-size:.62em;font-weight:600;letter-spacing:-.01em;opacity:.8;white-space:nowrap}
+
+/* Skill book: the ideal tree drawn like the game's book, with the game's own pictures */
+.gameimg{image-rendering:pixelated;object-fit:contain;display:block}
+.gameimg.inline{display:inline-block;vertical-align:-3px}
+.book-counters{display:flex;flex-wrap:wrap;gap:10px 22px;margin:12px 0 2px}
+.book-counters .ctr{display:inline-flex;align-items:center;gap:7px;background:var(--raise);border:1px solid var(--line);border-radius:999px;padding:5px 14px 5px 8px;font-size:13px}
+.book-counters .ctr b{font-family:var(--display);font-size:17px;font-variant-numeric:tabular-nums}
+.book-body{display:grid;grid-template-columns:200px minmax(0,1fr) 260px;gap:16px;margin-top:14px;align-items:start}
+.book-trees{display:flex;flex-direction:column;gap:4px}
+.book-tree{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:8px;text-align:left;background:none;border:1px solid transparent;border-radius:10px;padding:5px 8px;color:var(--text);font:inherit;cursor:pointer}
+.book-tree:hover{background:var(--raise)}
+.book-tree[aria-pressed="true"]{background:var(--raise);border-color:var(--gold)}
+.book-tree:focus-visible,.book-skill:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.book-tree .ico{width:34px;height:34px;display:grid;place-items:center;background:#3a2a22;border-radius:8px}
+.book-tree .t{display:flex;flex-direction:column;min-width:0}
+.book-tree .t b{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.book-tree .t span{font-size:11.5px;color:var(--dim)}
+.book-tree .n{font-size:12px;font-variant-numeric:tabular-nums}
+.book-page{background:#2b1f1c;border:1px solid var(--line-strong);border-radius:14px;padding:4px 16px 16px;min-width:0}
+.book-tier h3{display:flex;align-items:center;gap:10px;margin:14px 0 10px;font-size:12.5px;font-weight:500}
+.book-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px}
+.book-skill{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;padding:2px;color:var(--text);font:inherit;cursor:pointer;min-width:0}
+.book-skill .frame{position:relative;width:62px;height:62px;display:grid;place-items:center;border-radius:10px;background:#1f1715;border:2px solid var(--line-strong);transition:border-color .15s,transform .15s}
+.book-skill:hover .frame{transform:translateY(-1px)}
+.book-skill .nm{font-size:11px;line-height:1.25;text-align:center;color:var(--dim);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:90px}
+.book-skill.none .frame{opacity:.42;filter:grayscale(.7)}
+.book-skill.drop .frame{opacity:.6;border-color:var(--loss);border-style:dashed}
+.book-skill.keep .frame,.book-skill.down .frame{border-color:var(--sheep);background:#22301f}
+.book-skill.add .frame,.book-skill.up .frame{border-color:var(--gold);background:#3a2d17}
+.book-skill.keep .nm,.book-skill.add .nm,.book-skill.up .nm,.book-skill.down .nm{color:var(--text)}
+.book-skill[aria-pressed="true"] .frame{box-shadow:0 0 0 3px rgba(242,191,69,.35)}
+.book-skill .rank{position:absolute;top:-8px;right:-8px;min-width:20px;height:20px;padding:0 4px;border-radius:6px;background:var(--text);color:#2a1d10;font-family:var(--display);font-weight:700;font-size:12px;display:grid;place-items:center;border:2px solid #2a1d10}
+.book-skill .mark{position:absolute;bottom:-7px;left:-7px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;line-height:1;border:2px solid #2a1d10}
+.book-skill .mark.up{background:var(--gold);color:#2a1d10}
+.book-skill .mark.down{background:var(--loss);color:#fff}
+.book-skill .bolt{position:absolute;top:-8px;left:-6px;font-size:13px}
+.book-detail{background:var(--raise);border:1px solid var(--line);border-radius:14px;padding:14px 16px;position:sticky;top:12px}
+.book-detail h3{font-family:var(--display);font-size:17px;margin:0 0 8px;text-align:center}
+.book-detail .big{display:grid;place-items:center;width:84px;height:84px;margin:0 auto 6px;background:#1f1715;border:2px solid var(--line-strong);border-radius:12px}
+.book-detail p{margin:6px 0}
+.book-detail .small{font-size:12.5px;text-align:center}
+.book-detail .buff{background:#24324a;border:1px solid #3b5b8a;border-radius:8px;padding:6px 10px;font-size:12.5px}
+.book-detail .debuff{background:#3d2224;border:1px solid #7a3a38;border-radius:8px;padding:6px 10px;font-size:12.5px}
+.book-detail .verdict{font-weight:600;text-align:center;font-size:13px}
+.book-detail .verdict.add,.book-detail .verdict.up{color:var(--gold)}
+.book-detail .verdict.drop,.book-detail .verdict.down{color:var(--loss)}
+.book-detail .verdict.keep{color:var(--sheep)}
+.book-detail .verdict.none{color:var(--dim)}
+.book-detail table.ranks{width:100%;border-collapse:collapse;font-size:12.5px;margin:8px 0}
+.book-detail .ranks th{color:var(--dim);font-weight:500;text-align:left;padding:3px 4px;border-bottom:1px solid var(--line)}
+.book-detail .ranks td{padding:4px;border-bottom:1px solid var(--line)}
+.book-detail .ranks td.num,.book-detail .ranks th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.book-detail .ranks tr.aim td{color:var(--gold);font-weight:600}
+.book-legend{margin-top:14px}
+.book-legend i.sw-aim{background:var(--gold)}
+.book-legend i.sw-keep{background:var(--sheep)}
+.book-legend i.sw-drop{background:var(--loss)}
+.book-legend i.sw-off{background:var(--line-strong)}
+.move .chip .gameimg{width:26px;height:26px}
+@media (max-width:1100px){.book-body{grid-template-columns:180px minmax(0,1fr)}.book-detail{grid-column:1/-1;position:static}}
+@media (max-width:700px){.book-body{grid-template-columns:minmax(0,1fr)}.book-trees{flex-direction:row;overflow-x:auto}.book-tree{min-width:160px}}
