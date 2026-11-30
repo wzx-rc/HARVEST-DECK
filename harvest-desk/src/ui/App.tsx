@@ -6,6 +6,7 @@ import { TimersView } from "./components/TimersView";
 import { GrowthCurve } from "./components/GrowthCurve";
 import { LedgerView } from "./components/LedgerView";
 import { MarketView } from "./components/MarketView";
+import { NftActivityView } from "./components/NftActivityView";
 import { Kpis } from "./components/Kpis";
 import { MineralsCard } from "./components/MineralsCard";
 import { PaybackCard } from "./components/PaybackCard";
@@ -23,7 +24,7 @@ import type { AppState } from "../shared/types";
 import { usePersisted } from "./usePersisted";
 
 export function App() {
-  const { state, refresh, importHistory, addEntry, removeEntry } = useAppState();
+  const { state, refresh, importHistory, addEntry, removeEntry, addNft, editNft, removeNft } = useAppState();
   const [view, setView] = usePersisted<View>("view", () => (location.hash.slice(1) as View) || "revenue");
   useEffect(() => {
     const onHash = () => { if (location.hash.length > 1) setView(location.hash.slice(1) as View); };
@@ -53,6 +54,7 @@ export function App() {
             : current === "deliveries" ? <DeliveriesView state={state} />
             : current === "skills" ? <SkillsView state={state} />
             : current === "ledger" ? <LedgerView state={state} onAdd={addEntry} onRemove={removeEntry} />
+            : current === "nft" ? <NftActivityView state={state} onAdd={addNft} onEdit={editNft} onRemove={removeNft} />
             : <Dashboard state={state} />}
           {current !== "settings" && !ready ? (
             <p className="skeleton">{busy || state.status === "idle" ? "Lecture de la ferme…" : "Rien à afficher pour l'instant."}</p>

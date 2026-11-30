@@ -3,9 +3,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Market } from "../src/core/engine";
 import type { Farm, Order } from "../src/core/farm";
-import { type FarmMeta, ledgerFromMetas, metaOf, thinMetas } from "../src/core/ledger";
+import { type FarmMeta, ledgerFromMetas, metaOf, restBetween, thinMetas } from "../src/core/ledger";
+import { collectionFor, floorOfKey, mergeTrades, tradesBetween, type NftTrade } from "../src/core/nftActivity";
 import { parseMarket } from "../src/core/market";
-import type { AppState, ManualEntry, Settings, Snapshot, WidgetConfig } from "../src/shared/types";
+import type { AppState, ManualEntry, ManualNft, Settings, Snapshot, WidgetConfig } from "../src/shared/types";
 import { mergeRemoteReads, parseRemoteReads, updateProcs, type ProcLog } from "../src/core/procs";
 import { farmTimers, TIMER_FAMILIES, TIMER_GROUPS, type TimerGroup } from "../src/core/timers";
 import { SflClient, cleanKey, farmFromDump, trimActivity } from "./sfl";
@@ -53,6 +54,34 @@ let manual = readJson<(ManualEntry & { id: string })[]>("manual.json", []);
 let orders = readJson<Order[]>("orders.json", []);
 let procs = readJson<ProcLog | null>("procs.json", null);
 
+/**
+ * NFT purchases and sales, kept apart from the readings: readings older than 35 days are thinned
+ * to one a day, which would lose the exact offer or listing a trade was made with.
+ * The first time, the list is filled from the readings already stored.
+ */
+const NFT_VERSION = 3;
+let nfts: NftTrade[] = (() => {
+  // Older versions also took resources, items near the ledger's price line and unmatched batches for trades: rebuilt,
+  // keeping what was typed or corrected by hand.
+  const stored = readJson<{ v: number; trades: NftTrade[] } | NftTrade[] | null>("nft.json", null);
+  if (stored && !Array.isArray(stored) && stored.v === NFT_VERSION) return stored.trades;
+  const floorOf = floorOfKey(readJson<Market | undefined>("market.json", undefined));
+  const s = [...metas].sort((a, b) => a.at - b.at);
+  const old = Array.isArray(stored) ? stored : stored?.trades ?? [];
+  let found: NftTrade[] = old.filter((t) => t.how === "manual" || t.edited);
+  for (let i = 1; i < s.length; i++) found = mergeTrades(found, tradesBetween(s[i - 1], s[i], restBetween(s[i - 1], s[i]), floorOf));
+  saveNfts(found);
+  return found;
+})();
+function saveNfts(list: NftTrade[]) { writeJson("nft.json", { v: NFT_VERSION, trades: list }); }
+const nftList = () => nfts.filter((t) => !t.hidden);
+
+/** $ per FLOWER of the reading closest to `at` (within a day), else today's. */
+function nearestRate(at: number): number | undefined {
+  const m = metas.reduce<FarmMeta | undefined>((p, x) => (!p || Math.abs(x.at - at) < Math.abs(p.at - at) ? x : p), undefined);
+  return m && Math.abs(m.at - at) < 86_400_000 ? m.usd : state?.market?.flowerUsd;
+}
+
 /** Ledger = moves found between readings + moves typed by hand. */
 function ledger() {
   const auto = ledgerFromMetas(metas);
@@ -62,7 +91,7 @@ function ledger() {
 
 let state: AppState = {
   mode: "live", status: "idle", snapshots: readJson<Snapshot[]>("snapshots.json", []),
-  orders, ledger: ledger(), procs: procs ?? undefined,
+  orders, ledger: ledger(), procs: procs ?? undefined, nft: nftList(),
 };
 let marketAt = 0;
 let win: BrowserWindow | null = null;
@@ -85,7 +114,14 @@ function addSnapshot(s: Snapshot) {
 /** Stores what one farm reading tells: counters, ledger reading, delivery orders. */
 function record(at: number, farm: Farm & { farmActivity?: Record<string, number> }, market: Market) {
   const snapshots = addSnapshot({ at, farmActivity: trimActivity(farm.farmActivity ?? {}) });
-  metas = thinMetas([...metas.filter((m) => m.at !== at), metaOf(farm, at, market)], Date.now());
+  const meta = metaOf(farm, at, market);
+  // NFT trades are read between the latest reading and this one, before thinning merges them.
+  const prev = metas.reduce<FarmMeta | undefined>((p, m) => (m.at < at && (!p || m.at > p.at) ? m : p), undefined);
+  if (prev && metas.every((m) => m.at <= at)) {
+    const found = tradesBetween(prev, meta, restBetween(prev, meta), floorOfKey(market));
+    if (found.length) { nfts = mergeTrades(nfts, found); saveNfts(nfts); }
+  }
+  metas = thinMetas([...metas.filter((m) => m.at !== at), meta], Date.now());
   writeJson("metas.json", metas);
   const byId = new Map(orders.map((o) => [o.id, o]));
   for (const o of farm.delivery?.orders ?? []) if (Object.keys(o.items ?? {}).length) byId.set(o.id, o);
@@ -98,7 +134,7 @@ function record(at: number, farm: Farm & { farmActivity?: Record<string, number>
     procs = nextProcs;
   }
   state.snapshots = snapshots;
-  return { snapshots, orders, ledger: ledger(), procs: procs ?? undefined };
+  return { snapshots, orders, ledger: ledger(), procs: procs ?? undefined, nft: nftList() };
 }
 
 /** Pulls the GitHub readings into the Money Tree log. Missing file or offline: nothing changes. */
@@ -364,6 +400,29 @@ app.whenReady().then(() => {
     manual = manual.filter((m) => m.id !== id);
     writeJson("manual.json", manual);
     return publish({ ledger: ledger() });
+  });
+  ipcMain.handle("nft:add", (_e, m: ManualNft) => {
+    const collection = m && typeof m.item === "string" ? collectionFor(m.item.trim()) : undefined;
+    if (!collection || !Number.isFinite(m.at) || !(m.flower > 0) || (m.side !== "buy" && m.side !== "sell")) return state;
+    const rate = m.usd && m.usd > 0 ? m.usd / m.flower : nearestRate(m.at);
+    nfts = mergeTrades(nfts, [{
+      id: `m-${Date.now()}`, at: m.at, side: m.side, item: m.item.trim(), collection, qty: 1, flower: m.flower,
+      ...(m.side === "sell" ? { net: m.flower * 0.9 } : {}), rate, how: "manual", ...(m.usd ? {} : { rateGuess: true }),
+    }]);
+    saveNfts(nfts);
+    return publish({ nft: nftList() });
+  });
+  ipcMain.handle("nft:edit", (_e, id: string, flower: number) => {
+    if (!(flower > 0)) return state;
+    nfts = nfts.map((t) => (t.id === id ? { ...t, flower, ...(t.side === "sell" ? { net: flower * 0.9 } : {}), edited: true } : t));
+    saveNfts(nfts);
+    return publish({ nft: nftList() });
+  });
+  /** Typed trades are deleted; found ones are hidden so the next reading does not bring them back. */
+  ipcMain.handle("nft:remove", (_e, id: string) => {
+    nfts = nfts.flatMap((t) => (t.id !== id ? [t] : t.how === "manual" ? [] : [{ ...t, hidden: true }]));
+    saveNfts(nfts);
+    return publish({ nft: nftList() });
   });
   ipcMain.on("open", (_e, url: string) => { if (/^https:\/\//.test(url)) shell.openExternal(url); });
 
