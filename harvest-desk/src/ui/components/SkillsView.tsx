@@ -1,18 +1,13 @@
 import { useMemo } from "react";
 import { dailyRates } from "../../core/engine";
 import { gemCost } from "../../core/gems";
-import { analyseSkills, pointsOf, shardsOf, tierProgress, type Plan, type SkillValue } from "../../core/skills";
+import { analyseSkills, pointsOf, shardsOf, type Plan, type SkillValue } from "../../core/skills";
 import type { AppState } from "../../shared/types";
-import { Icon } from "../icons";
+import { SkillIcon } from "../GameIcon";
+import { SkillBook, TREE_FR } from "./SkillBook";
 import { MONTH, fmt, signed, usd } from "../format";
 import { usePersisted } from "../usePersisted";
 
-const CAT_ICON: Record<string, string> = { crops: "wheat", greenhouse: "rice", minerals: "gold", animals: "sheep" };
-const TREE_FR: Record<string, string> = {
-  Crops: "Cultures", "Fruit Patch": "Fruits", Trees: "Arbres", Animals: "Animaux", Greenhouse: "Serre",
-  Mining: "Minage", Cave: "Grotte", Compost: "Compost", Cooking: "Cuisine", Fishing: "Pêche",
-  "Bees & Flowers": "Abeilles et fleurs", Machinery: "Machines", Aging: "Vieillissement",
-};
 const tree = (t: string) => TREE_FR[t] ?? t;
 const DAY = 86_400_000;
 
@@ -72,18 +67,6 @@ export function SkillsView({ state }: { state: AppState }) {
     return { v, rank: r, gain: m(v.value[r - 1] - v.value[r - 2]) / v.def.tier };
   })).filter((x) => x.v.how !== "none" && !x.v.def.power && x.gain > 0.01).sort((x, y) => y.gain - x.gain).slice(0, 5);
 
-  // Board: every skill, trees and skills in the game's order, split by tier like the in-game book.
-  const board = useMemo(() => {
-    const trees = [...new Set(a.values.map((v) => v.def.tree))];
-    return trees.map((t) => {
-      const rows = a.values.filter((v) => v.def.tree === t);
-      const gain = rows.reduce((x, v) => x + at(v, plan.ranks[v.def.name] ?? 0), 0);
-      return { tree: t, gain, tiers: [1, 2, 3].map((tier) => rows.filter((v) => v.def.tier === tier)).filter((r) => r.length) };
-    });
-  }, [a, plan]);
-  const [boardTree, setBoardTree] = usePersisted<string>("skills.tree", () => board[0]?.tree ?? "");
-  const shown = board.find((g) => g.tree === boardTree) ?? board[0];
-
   return (
     <>
       <div className="kpis">
@@ -106,15 +89,15 @@ export function SkillsView({ state }: { state: AppState }) {
 
       <div className="banner"><p>{verdict}</p></div>
 
+      <SkillBook values={a.values} current={a.current.ranks} plan={plan} earned={a.earned} shardsTotal={a.shards.held + a.shards.spent}
+        crystals={a.shards.mined / 3} rate={rate} mode={mode} setMode={setMode} />
+
       <div className="grid">
         <section className="card" aria-labelledby="h-moves">
           <div className="top2">
             <h2 id="h-moves">À choisir</h2>
             <span className="spacer" />
-            <div className="seg" role="group" aria-label="Plan">
-              <button className="btn" aria-pressed={mode === "topup"} onClick={() => setMode("topup")}>Sans reset</button>
-              <button className="btn" aria-pressed={mode === "reset"} onClick={() => setMode("reset")}>Après un reset</button>
-            </div>
+            <span className="dim small">{mode === "topup" ? "sans reset" : "après un reset"}</span>
           </div>
           <p className="hint">
             {mode === "topup"
@@ -185,35 +168,6 @@ export function SkillsView({ state }: { state: AppState }) {
         <p className="foot">Vert : bon placement. Rouge : rapporte peu par éclat, à déplacer au prochain reset. Gris : effet que l'app ne chiffre pas (bois, cuisine, ventes…), à juger toi-même.</p>
       </section>
 
-      <section className="card" aria-labelledby="h-board">
-        <h2 id="h-board">Tableau des skills</h2>
-        <p className="hint">Les skills dans l'ordre du jeu, par palier. ● ton rang actuel, ◆ le rang conseillé ({mode === "topup" ? "sans reset" : "après reset"}), ⚡ power skill. Les montants sont le gain par mois à chaque rang.</p>
-        <div className="seg skt-tabs" role="tablist" aria-label="Arbre">
-          {board.map((g) => (
-            <button key={g.tree} className="btn" role="tab" aria-selected={g.tree === shown?.tree} aria-pressed={g.tree === shown?.tree} onClick={() => setBoardTree(g.tree)}>
-              {tree(g.tree)}{g.gain * MONTH * rate > 0.5 ? <small className="pos"> {usd(g.gain * MONTH * rate)}</small> : null}
-            </button>
-          ))}
-        </div>
-        {shown && (() => {
-          const now = tierProgress(a.current.ranks, shown.tree), aim = tierProgress(plan.ranks, shown.tree);
-          return shown.tiers.map((rows) => {
-            const tier = rows[0].def.tier;
-            const need = tier === 2 ? now.t2 : tier === 3 ? now.t3 : 0;
-            return (
-              <div key={tier} className="skt-tier">
-                <h3>
-                  <span className={"tier-badge" + (tier > 1 && now.spent < need ? " locked" : "")}>Palier {tier}</span>
-                  {tier > 1 && <span className="dim small">Points pour débloquer : {Math.min(now.spent, need)}/{need}{aim.spent !== now.spent ? ` · avec le conseil : ${Math.min(aim.spent, need)}/${need}` : ""}</span>}
-                </h3>
-                <div className="skt-grid">
-                  {rows.map((v) => <SkillTile key={v.def.name} v={v} target={plan.ranks[v.def.name] ?? 0} rate={rate} />)}
-                </div>
-              </div>
-            );
-          });
-        })()}
-      </section>
 
       <p className="foot">
         Points : un par niveau, ascensions comprises. Prix d'un rang en plus : 1, 3 ou 6 points et 1, 2 ou 3 éclats selon le palier du skill, et chaque rang demande le palier suivant ouvert dans l'arbre.
@@ -230,7 +184,7 @@ function MoveRow({ mv, rate }: { mv: Move; rate: number }) {
   const g = gain * MONTH * rate;
   return (
     <li className="move deal">
-      <span className="chip"><Icon name={CAT_ICON[v.cat ?? ""] ?? "flower"} size={20} /></span>
+      <span className="chip"><SkillIcon name={v.def.name} size={26} /></span>
       <span className="t">
         <b>{v.def.name} <span className={"tag" + (to === 0 ? " out" : "")}>{what}</span></b>
         <span>{tree(v.def.tree)} · {v.def.buff ?? ""}{v.def.debuff ? `, ${v.def.debuff}` : ""}</span>
@@ -240,30 +194,5 @@ function MoveRow({ mv, rate }: { mv: Move; rate: number }) {
         <span>{pts}</span>
       </span>
     </li>
-  );
-}
-
-function SkillTile({ v, target, rate }: { v: SkillValue; target: number; rate: number }) {
-  const owned = v.current > 0, aimed = target > 0;
-  const g = at(v, target || v.current) * MONTH * rate;
-  return (
-    <div className={"skt-tile" + (owned ? " own" : "") + (aimed ? " aim" : "")} title={[v.def.buff, v.def.debuff].filter(Boolean).join(" · ")}>
-      <span className="skt-name">
-        <b>{v.def.power ? "⚡ " : ""}{v.def.name}</b>
-        <span className="dim small">{v.def.points} pt{v.def.points > 1 ? "s" : ""}{owned ? ` · ● rang ${v.current}` : ""}{aimed ? ` · ◆ rang ${target}` : ""}</span>
-      </span>
-      {v.how === "none"
-        ? <span className="dim small">non chiffré</span>
-        : (
-          <span className="skt-ranks" aria-label={`Rang ${v.current} sur ${v.def.maxLevel}, conseillé ${target}`}>
-            {v.value.map((x, i) => (
-              <span key={i} className={"pip" + (i < v.current ? " own" : "") + (i < target ? " aim" : "")} title={`Rang ${i + 1} : ${signed(x * MONTH * rate)} $/mois`}>
-                {fmt(x * MONTH * rate, Math.abs(x * MONTH * rate) < 10 ? 1 : 0)}
-              </span>
-            ))}
-          </span>
-        )}
-      {v.how !== "none" && (owned || aimed) ? <span className={"n " + (g < -0.005 ? "neg" : g > 0.005 ? "pos" : "dim")}>{signed(g)} $</span> : null}
-    </div>
   );
 }
