@@ -128,6 +128,7 @@ export function SkillBook({ values, current, plan, earned, shardsTotal, crystals
         <span><i className="sw-drop" />à retirer ou à baisser (−)</span>
         <span><i className="sw-off" />pas pris</span>
       </div>
+      {mode === "reset" ? <ResetList values={values} plan={plan} trees={trees.map((t) => t.tree)} /> : null}
     </section>
   );
 }
@@ -163,5 +164,54 @@ function Detail({ v, now, aim, m }: { v: SkillValue; now: number; aim: number; m
         : c !== "keep" && c !== "none" ? <p className="small">Par rapport à aujourd'hui : <b className={gain >= 0 ? "pos" : "neg"}>{signed(m(gain))} $ par mois</b></p> : null}
       <p className="small dim">● ton rang · ◆ rang conseillé</p>
     </aside>
+  );
+}
+
+/**
+ * The ideal tree as a list to tick while rebuilding it in the game after a reset: tree by tree,
+ * tier 1 first (it opens the next tiers), and the ranks to raise once the tiers are open.
+ */
+function ResetList({ values, plan, trees }: { values: SkillValue[]; plan: Plan; trees: string[] }) {
+  const [done, setDone] = usePersisted<string[]>("skills.resetDone", []);
+  const by = new Map(values.map((v) => [v.def.name, v]));
+  const groups = trees.map((tree) => {
+    const picks = Object.entries(plan.ranks).map(([n, r]) => ({ v: by.get(n), r })).filter((x) => x.v && x.v.def.tree === tree && x.r > 0) as { v: SkillValue; r: number }[];
+    picks.sort((a, b) => a.v.def.tier - b.v.def.tier || a.v.def.name.localeCompare(b.v.def.name));
+    return { tree, picks };
+  }).filter((g) => g.picks.length);
+  const total = groups.reduce((a, g) => a + g.picks.length, 0);
+  const n = groups.reduce((a, g) => a + g.picks.filter((p) => done.includes(p.v.def.name)).length, 0);
+  const toggle = (name: string) => setDone((d) => (d.includes(name) ? d.filter((x) => x !== name) : [...d, name]));
+  return (
+    <details className="reset-list">
+      <summary>
+        <b>Ta liste pour le reset</b>
+        <span className="dim small"> · {total} skills, {plan.points} points, {plan.shards} éclats · {n}/{total} cochés</span>
+      </summary>
+      <p className="hint">
+        Dans le jeu, prends d'abord les skills du palier 1 de chaque arbre : ils ouvrent les paliers 2 et 3.
+        Monte ensuite les rangs (un rang au-dessus de 1 demande le palier suivant ouvert). Coche au fur et à mesure.
+      </p>
+      <div className="reset-groups">
+        {groups.map((g) => (
+          <div key={g.tree} className="reset-group">
+            <h4><TreeIcon tree={g.tree} size={20} /> {treeFr(g.tree)}</h4>
+            <ul>
+              {g.picks.map(({ v, r }) => (
+                <li key={v.def.name}>
+                  <label className={done.includes(v.def.name) ? "done" : ""}>
+                    <input type="checkbox" checked={done.includes(v.def.name)} onChange={() => toggle(v.def.name)} />
+                    <SkillIcon name={v.def.name} size={22} />
+                    <span className="nm">{v.def.name}</span>
+                    <span className="rk">P{v.def.tier}{v.def.maxLevel > 1 ? ` · rang ${r}` : ""}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      {n ? <button className="btn" onClick={() => setDone([])}>Tout décocher</button> : null}
+    </details>
   );
 }

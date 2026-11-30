@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import fixture from "../src/demo/fixture.json";
 import { dailyRates, type Market } from "../src/core/engine";
 import type { Farm } from "../src/core/farm";
+import { forecast } from "../src/core/moneyTree";
+import { treeMults } from "../src/core/procs";
 import { analyseSkills, bestTree, pointsOf, SKILL_DEFS, totalLevel, unlockedTier, valueSkills } from "../src/core/skills";
 
 const farm = fixture.farm as unknown as Farm;
@@ -68,5 +70,15 @@ describe("skill tree", () => {
     // Stone loses money on this farm: the reset drops Speed Miner.
     expect(a.proposed.ranks["Speed Miner"] ?? 0).toBe(0);
     expect(a.reset.gems).toBe(200);
+  });
+});
+
+describe("Money Tree value", () => {
+  it("counts the pops of the next 30 days of chops when the farm id is known", () => {
+    const withId = { ...farm, id: 150782 } as Farm;
+    const v = valueSkills(withId, rates, market).find((x) => x.def.name === "Money Tree")!;
+    const mults = treeMults(withId);
+    const ahead = (r: number) => forecast(150782, withId.farmActivity ?? {}, rates, mults, r).reduce((a, k) => a + k.month.coins, 0) / 30 / 320;
+    expect(v.value.map((x) => +x.toFixed(6))).toEqual([1, 2, 3].map((r) => +ahead(r).toFixed(6)));
   });
 });
