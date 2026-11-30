@@ -19,7 +19,10 @@ const PERIODS = [
 const fl = (v: number) => (Math.abs(v) >= 100 ? nf(v) : fmt(v)) + " FL";
 const usd = (v: number) => (Math.abs(v) >= 100 ? nf(v) : fmt(v)) + " $";
 const signedFl = (v: number) => (v < 0 ? "−" : "+") + fl(Math.abs(v));
-const date = (t: number) => new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "2-digit" });
+/** "25 nov.", with the year only when it is not this year's. */
+const date = (t: number) => new Date(t).toLocaleDateString("fr-FR", {
+  day: "numeric", month: "short", ...(new Date(t).getFullYear() !== new Date().getFullYear() ? { year: "2-digit" as const } : {}),
+});
 const time = (t: number) => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 
 const SHORT: Record<NftTrade["how"], string> = { offer: "ton offre", listing: "ton annonce", estimate: "estimé sur l'heure", unknown: "à corriger", manual: "saisi à la main" };
