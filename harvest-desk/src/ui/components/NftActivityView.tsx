@@ -56,13 +56,13 @@ export function NftActivityView({ state, onAdd, onEdit, onRemove }: {
   const list = useMemo(() => all.filter((t) => now - t.at <= days * DAY).sort((a, b) => b.at - a.at), [all, now, days]);
   const since = state.ledger.length ? Math.min(...state.ledger.map((e) => e.at)) : now;
 
-  const unpriced = list.filter((t) => !t.flower).length;
+  const unpriced = (side: NftTrade["side"]) => list.filter((t) => t.side === side && !t.flower).length;
   const bought = list.filter((t) => t.side === "buy" && t.flower);
   const sold = list.filter((t) => t.side === "sell" && t.flower);
   const sum = (l: NftTrade[], f: (t: NftTrade) => number) => l.reduce((a, t) => a + f(t), 0);
   const held = bought.filter((t) => owns(state.farm, t) && floorNow(t, state.market));
   const resale = sum(held, (t) => floorNow(t, state.market)! * (1 - MARKET_TAX) * t.qty);
-  const missing = unpriced ? ` · ${unpriced} sans prix, non compté${unpriced > 1 ? "s" : ""}` : "";
+  const missing = (side: NftTrade["side"]) => { const n = unpriced(side); return n ? ` · ${n} sans prix, non compté${n > 1 ? "s" : ""}` : ""; };
   const paidHeld = sum(held, (t) => t.flower!);
   const profile = state.farmId ? `https://sunflower-land.com/play/#/marketplace/profile/${state.farmId}/history` : "https://sunflower-land.com/play/#/marketplace";
 
@@ -80,10 +80,10 @@ export function NftActivityView({ state, onAdd, onEdit, onRemove }: {
       <div className="kpis">
         <div className="kpi"><div className="l">Acheté</div>
           <div className="v neg">{fl(sum(bought, (t) => t.flower!))}<Usd v={sum(bought, (t) => t.flower! * (t.rate ?? rate))} /></div>
-          <div className="d dim">{bought.length ? `${bought.length} achat${bought.length > 1 ? "s" : ""}, en $ au cours du jour${missing}` : "Aucun achat sur la période"}</div></div>
+          <div className="d dim">{bought.length ? `${bought.length} achat${bought.length > 1 ? "s" : ""}, en $ au cours du jour${missing("buy")}` : unpriced("buy") ? `${unpriced("buy")} achat${unpriced("buy") > 1 ? "s" : ""} sans prix : clique pour corriger` : "Aucun achat sur la période"}</div></div>
         <div className="kpi"><div className="l">Vendu</div>
           <div className="v pos">{fl(sum(sold, (t) => t.net ?? t.flower!))}<Usd v={sum(sold, (t) => (t.net ?? t.flower!) * (t.rate ?? rate))} /></div>
-          <div className="d dim">{sold.length ? `Reçu après la taxe de 10 %${missing}` : "Aucune vente sur la période"}</div></div>
+          <div className="d dim">{sold.length ? `Reçu après la taxe de 10 %${missing("sell")}` : unpriced("sell") ? `${unpriced("sell")} vente${unpriced("sell") > 1 ? "s" : ""} sans prix : clique pour corriger` : "Aucune vente sur la période"}</div></div>
         <div className="kpi"><div className="l">Si tu revends tes achats</div>
           <div className={"v " + (resale - paidHeld >= 0 ? "gold" : "neg")}>{held.length ? signedFl(resale - paidHeld) : "—"}{held.length ? <Usd v={(resale - paidHeld) * rate} /> : null}</div>
           <div className="d dim">{held.length ? `${fl(resale)} au plancher, taxe déduite, contre ${fl(paidHeld)} payés` : "Rien d'acheté encore en ta possession"}</div></div>
@@ -133,7 +133,9 @@ function Row({ t, state, rate, open: isOpen, onToggle }: { t: NftTrade; state: A
     <tr className={"nftrow" + (isOpen ? " open" : "")} onClick={onToggle} tabIndex={0} aria-expanded={isOpen}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onToggle(); } }}>
       <td title={t.after ? "L'app était fermée : l'échange a eu lieu entre ces deux relevés." : undefined}>
-        {t.after ? <><b>{date(t.after) === date(t.at) ? date(t.at) : `${date(t.after)} – ${date(t.at)}`}</b><span>entre {time(t.after)} et {time(t.at)}</span></>
+        {t.after ? (date(t.after) === date(t.at)
+          ? <><b>{date(t.at)}</b><span>entre {time(t.after)} et {time(t.at)}</span></>
+          : <><b>{date(t.after)} {time(t.after)}</b><span>au {date(t.at)} {time(t.at)}</span></>)
           : <><b>{date(t.at)}</b><span>{time(t.at)}</span></>}
       </td>
       <td>

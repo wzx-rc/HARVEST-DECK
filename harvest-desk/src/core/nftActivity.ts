@@ -104,6 +104,10 @@ export function tradesBetween(a: FarmMeta, b: FarmMeta, rest: number, floorOf: (
   const legacy = !a.trades;
   const out: NftTrade[] = [];
   const nGained = Object.keys(gained).length, nLost = Object.keys(lost).length;
+  // Between older readings, the FLOWER that moved must cover a quarter of what all the items that came (or went) are worth.
+  const worth = (m: Record<string, number>) => Object.entries(m).reduce((s, [k, n]) => s + (floorOf(k) ?? 0) * n, 0) * 0.25;
+  const buysOk = !legacy || (rest < 0 && -rest >= worth(gained));
+  const sellsOk = !legacy || (rest > 0 && b.soldCount > a.soldCount && rest >= worth(lost));
   const short = b.at - a.at <= ESTIMATE_GAP;
   const closed = (kind: MetaTrade["kind"], key: string): MetaTrade | undefined => {
     for (const [id, t] of Object.entries(a.trades ?? {})) {
@@ -124,7 +128,7 @@ export function tradesBetween(a: FarmMeta, b: FarmMeta, rest: number, floorOf: (
     const offer = closed("offer", key);
     if (offer && Object.keys(offer.items).length === 1) Object.assign(t, { flower: offer.sfl, how: "offer" });
     else if (short && nGained === 1 && nLost === 0 && rest < 0) Object.assign(t, { flower: -rest, how: "estimate" });
-    if (legacy && !(rest < 0 && -rest >= (floorOf(key) ?? 0) * 0.25)) continue;
+    if (!buysOk) continue;
     out.push(t);
   }
   for (const [key, qty] of Object.entries(lost)) {
@@ -134,7 +138,7 @@ export function tradesBetween(a: FarmMeta, b: FarmMeta, rest: number, floorOf: (
       Object.assign(t, { flower: listing.sfl, net: listing.sfl - (listing.tax ?? listing.sfl * MARKET_TAX), how: "listing" });
       if (listing.done) { t.at = listing.done; t.id = `sell:${t.item}:${listing.done}`; }
     } else if (short && nLost === 1 && nGained === 0 && rest > 0) Object.assign(t, { flower: rest / (1 - MARKET_TAX), net: rest, how: "estimate" });
-    if (legacy && !(rest > 0 && b.soldCount > a.soldCount && rest >= (floorOf(key) ?? 0) * 0.25)) continue;
+    if (!sellsOk) continue;
     out.push(t);
   }
   return out;

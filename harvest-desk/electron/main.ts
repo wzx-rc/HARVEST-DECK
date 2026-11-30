@@ -59,14 +59,16 @@ let procs = readJson<ProcLog | null>("procs.json", null);
  * to one a day, which would lose the exact offer or listing a trade was made with.
  * The first time, the list is filled from the readings already stored.
  */
-const NFT_VERSION = 2;
+const NFT_VERSION = 3;
 let nfts: NftTrade[] = (() => {
-  // Version 1 (a bare list) also took resources and items near the ledger's price line for trades: rebuilt.
+  // Older versions also took resources, items near the ledger's price line and unmatched batches for trades: rebuilt,
+  // keeping what was typed or corrected by hand.
   const stored = readJson<{ v: number; trades: NftTrade[] } | NftTrade[] | null>("nft.json", null);
   if (stored && !Array.isArray(stored) && stored.v === NFT_VERSION) return stored.trades;
   const floorOf = floorOfKey(readJson<Market | undefined>("market.json", undefined));
   const s = [...metas].sort((a, b) => a.at - b.at);
-  let found: NftTrade[] = Array.isArray(stored) ? stored.filter((t) => t.how === "manual" || t.edited) : [];
+  const old = Array.isArray(stored) ? stored : stored?.trades ?? [];
+  let found: NftTrade[] = old.filter((t) => t.how === "manual" || t.edited);
   for (let i = 1; i < s.length; i++) found = mergeTrades(found, tradesBetween(s[i - 1], s[i], restBetween(s[i - 1], s[i]), floorOf));
   saveNfts(found);
   return found;

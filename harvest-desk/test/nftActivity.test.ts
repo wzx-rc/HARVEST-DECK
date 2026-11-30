@@ -70,6 +70,12 @@ describe("tradesBetween filters", () => {
     expect(tradesBetween(a, b, restBetween(a, b), floorOf)).toEqual([]);
   });
 
+  it("between older readings, drops a batch of items whose total the FLOWER spent does not cover", () => {
+    const a = meta(0, 1000, {}, undefined);
+    const b = meta(20 * H, 600, { "👕 Black Sheep Onesie": 1, "Rock Golem": 1 }, undefined);
+    expect(tradesBetween(a, b, restBetween(a, b), floorOf)).toEqual([]);
+  });
+
   it("keeps a purchase over a long gap when the FLOWER spent matches, with the time window", () => {
     const a = meta(0, 1000, {}, undefined);
     const b = meta(20 * H, 600, { "Rock Golem": 1 }, {});
