@@ -40,16 +40,27 @@ describe("Tree skill chances match the game (10/20/30 % Tough Tree, 1/2/3 % Mone
 
 describe("Engine on the example farm", () => {
   const r = new Engine(farm, rates, market).report();
-  it("earns about 12 $ per day (wood included, greenhouse without tier skills, oil counted)", () => {
-    expect(usd(r.net)).toBeGreaterThan(11.7);
-    expect(usd(r.net)).toBeLessThan(12.3);
+  it("earns about 10 $ per day (wood included, greenhouse without tier skills, oil and lava pit ingredients counted)", () => {
+    expect(usd(r.net)).toBeGreaterThan(9.7);
+    expect(usd(r.net)).toBeLessThan(10.3);
     expect(usd(r.categories.wood.net)).toBeGreaterThan(1.8);
   });
-  it("ranks animals, crops, minerals, then the greenhouse", () => {
+  it("ranks animals, crops, then the greenhouse; mining without the lava pits comes before the greenhouse", () => {
     const c = r.categories;
     expect(c.animals.net).toBeGreaterThan(c.crops.net);
-    expect(c.crops.net).toBeGreaterThan(c.minerals.net);
-    expect(c.minerals.net).toBeGreaterThan(c.greenhouse.net);
+    expect(c.crops.net).toBeGreaterThan(c.greenhouse.net);
+    const obsidian = c.minerals.lines.find((l) => l.key === "Obsidian")!;
+    expect(c.minerals.net - obsidian.net).toBeGreaterThan(c.greenhouse.net);
+  });
+  it("counts one Obsidian sale a week and every lava pit's ingredients, halved by the Lava Swimwear", () => {
+    const obsidian = (f: Farm) => new Engine(f, rates, market).report().categories.minerals.lines.find((l) => l.key === "Obsidian")!;
+    const base = obsidian(farm);
+    expect(base.qty).toBeCloseTo(1 / 7);
+    expect(base.gross).toBeCloseTo(market.prices.Obsidian / 7);
+    expect(base.uses?.Crimstone).toBeCloseTo(rates["Obsidian Collected"] * (6 + 5 + 10 + 4) / 4);
+    const worn = new Engine(farm, rates, market, { wearables: ["Lava Swimwear"] }).report().categories.minerals.lines.find((l) => l.key === "Obsidian")!;
+    expect(worn.cost).toBeCloseTo(base.cost / 2);
+    expect(worn.gross).toBeCloseTo(base.gross);
   });
   it("feeds sheep for free with the Golden Sheep placed", () => {
     const sheep = r.categories.animals.lines.find((l) => l.key === "Sheep")!;

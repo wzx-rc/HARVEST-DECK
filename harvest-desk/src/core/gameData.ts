@@ -99,6 +99,19 @@ export const GREENHOUSE_FRUITS = ["Grape"];
  * Oil (drillOilReserve.ts, types/tools.ts, plantGreenhouse.ts, supplyCropMachine.ts).
  * Every third drill of a reserve gives 20 more oil.
  */
+/**
+ * Lava Pit recipes for pits started since 10 Nov 2025 (startLavaPit.ts → LAVA_PIT_REQUIREMENTS_NEW).
+ * The recipe follows the temperate season, which changes every week in a 4-week cycle.
+ */
+export const LAVA_PIT_RECIPES: Record<string, Record<string, number>> = {
+  autumn: { Artichoke: 30, Broccoli: 750, Yam: 1000, Gold: 5, Crimstone: 6 },
+  winter: { "Merino Wool": 150, Onion: 400, Turnip: 200, Crimstone: 5 },
+  spring: { Celestine: 2, Lunara: 2, Duskberry: 2, Rhubarb: 2000, Crimstone: 10 },
+  summer: { Oil: 70, Pepper: 750, Zucchini: 1000, Crimstone: 4 },
+};
+/** Obsidian is a limited item: one sale per week on the marketplace (Tradeable.tsx → MAX_LIMITED_SALES). */
+export const OBSIDIAN_SALES_PER_DAY = 1 / 7;
+
 export const OIL = {
   drop: 10 + 20 / 3,
   drillCoins: 100,

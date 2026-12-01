@@ -7,6 +7,7 @@ const PLACEABLE = new Set(ids.placeable);
 
 /** NFTs whose effect the engine computes (their name appears in engine.ts). */
 const YIELD_COLLECTIBLES = [
+  "Obsidian Turtle", "Magma Stone", "Macropinna",
   "Alien Chicken", "Ascended Chicken", "Ascended Sheep", "Astronaut Sheep", "Ayam Cemani", "Bale", "Chicken Coop", "Cluckulator",
   "Crim Peckster", "Crimson Carp", "Dr Cow", "Fat Chicken", "Giant Kale", "Giant Yam", "Gilded Swordfish", "Gold Beetle", "Hoot",
   "Iron Beetle", "Iron Idol", "Kuebiko", "Longhorn Cowfish", "Mermaid Sheep", "Moo-ver", "Mootant", "Mushroom Chicken", "Nugget",
@@ -19,6 +20,7 @@ const YIELD_WEARABLES = [
   "Black Sheep Onesie", "Cattlegrim", "Chicken Suit", "Cowbell Necklace", "Crimstone Armor", "Crimstone Hammer", "Frozen Heart",
   "Green Amulet", "Infernal Bullwhip", "Infernal Pitchfork", "Merino Jumper", "Milk Apron", "Non La Hat", "Olive Royalty Shirt",
   "Olive Shield", "Rice Shirt", "Sickle", "White Sheep Onesie", "Grape Pants", "Antique Dress", "Oil Can", "Oil Overalls", "Oil Gallon",
+  "Lava Swimwear",
 ];
 
 /**
