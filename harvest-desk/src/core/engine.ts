@@ -1,6 +1,6 @@
 import {
   COINS_PER_FLOWER, CROPS, DIET_SKILLS, FEED_RECIPES, FOOD_QTY, GREENHOUSE, TOOLS, WINTER_CROPS,
-  ANIMAL_DROPS, AOE_RANKS, FRUITS, AOE_YIELD, GREENHOUSE_FRUITS, OIL, cropTier, favouriteFood, isOvernight,
+  ANIMAL_DROPS, AOE_RANKS, FRUITS, AOE_YIELD, GREENHOUSE_FRUITS, LAVA_PIT_RECIPES, OBSIDIAN_SALES_PER_DAY, OIL, cropTier, favouriteFood, isOvernight,
 } from "./gameData";
 import { Extra, Farm, FarmView, animalLevel, animals } from "./farm";
 import { gemCost } from "./gems";
@@ -490,7 +490,36 @@ export class Engine {
       flows(line("Iron", "Fer", iron * this.price("Iron"), this.toolCost("Stone Pickaxe"), iron), { Iron: iron }, this.toolUses("Stone Pickaxe")),
       flows(line("Crimstone", "Crimstone", crim * this.price("Crimstone"), this.toolCost("Gold Pickaxe"), crim), { Crimstone: crim }, this.toolUses("Gold Pickaxe")),
       flows(line("Stone", "Pierre", stone * this.price("Stone"), this.toolCost("Pickaxe"), stone), { Stone: stone }, this.toolUses("Pickaxe")),
+      ...this.obsidian(),
     ]);
+  }
+
+  // ---------- Lava Pits (startLavaPit.ts, collectLavaPit.ts) ----------
+
+  /** Obsidian per pit (getObsidianYield). */
+  obsidianYield(): number {
+    const f = this.f;
+    return 1 + (f.has("Obsidian Turtle") ? 0.5 : 0) + (f.has("Magma Stone") ? 0.15 : 0) + (f.has("Macropinna") ? 0.1 : 0);
+  }
+
+  /** Ingredients of one pit, averaged over the 4 weekly recipes; halved by the Lava Swimwear (worn by anyone). */
+  lavaPitItems(): Record<string, number> {
+    const avg: Record<string, number> = {};
+    for (const r of Object.values(LAVA_PIT_RECIPES)) addTo(avg, scale(r, 1 / Object.keys(LAVA_PIT_RECIPES).length));
+    return scale(avg, this.f.wears("Lava Swimwear") ? 0.5 : 1);
+  }
+
+  /**
+   * Obsidian: only one can be sold a week, so only that sale counts (the rest goes to bounties and
+   * Sunstones, too indirect to price). The ingredients of every pit started are a cost. Oil at its drilling cost.
+   */
+  obsidian(): Line[] {
+    const pits = this.rate("Obsidian Collected");
+    if (!pits) return [];
+    const sold = Math.min(pits * this.obsidianYield(), OBSIDIAN_SALES_PER_DAY);
+    const uses = scale(this.lavaPitItems(), pits);
+    const cost = Object.entries(uses).reduce((a, [k, n]) => a + n * (k === "Oil" ? this.oilPrice() : this.price(k)), 0);
+    return [flows(line("Obsidian", "Obsidian (1 vente par semaine)", sold * this.price("Obsidian"), cost, sold), { Obsidian: sold }, uses)];
   }
 
   // ---------- Animals (lib/animals.ts → getResourceDropAmount, getBoostedFoodQuantity) ----------
