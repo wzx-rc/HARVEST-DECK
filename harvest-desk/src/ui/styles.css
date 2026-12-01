@@ -605,3 +605,25 @@ html.widget-mode #root{height:100%}
 .nftadd .row3{gap:12px}
 @media (max-width:760px){.nftadd .row3{grid-template-columns:1fr}}
 .card .hint a{color:var(--gold)}
+
+/* Shrines */
+.shrines{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
+.shrine header{display:flex;align-items:center;gap:12px}
+.shrine header .t{flex:1;min-width:0}
+.shrine header h2{margin:0}
+.shrine.ended{opacity:.7}
+.badge{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.badge.ok{color:var(--sheep);background:color-mix(in srgb,var(--sheep) 15%,transparent)}
+.badge.bad{color:var(--loss);background:color-mix(in srgb,var(--loss) 15%,transparent)}
+.shrine-time{margin-top:14px;font-size:12.5px;color:var(--dim)}
+.shrine-time .bar{height:6px;border-radius:999px;background:var(--raise);overflow:hidden;margin-bottom:6px}
+.shrine-time .bar i{display:block;height:100%;background:var(--gold);border-radius:999px}
+.shrine-rows{margin:14px 0 0;display:flex;flex-direction:column;gap:6px;font-variant-numeric:tabular-nums}
+.shrine-rows div{display:flex;justify-content:space-between;gap:12px;font-size:13.5px}
+.shrine-rows dt{color:var(--text)}
+.shrine-rows dd{margin:0;font-weight:600}
+.shrine-rows dd span{font-weight:400;font-size:12px}
+.shrine-net{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.shrine-net div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.shrine-net b{font-family:var(--display);font-size:18px;font-variant-numeric:tabular-nums}
+.shrine-net small.usd{color:var(--dim);font-size:12px}

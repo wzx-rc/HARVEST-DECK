@@ -13,6 +13,7 @@ import { PaybackCard } from "./components/PaybackCard";
 import { Rail, viewLabel, type View } from "./components/Rail";
 import { RevenueCard } from "./components/RevenueCard";
 import { SkillsView } from "./components/SkillsView";
+import { ShrinesView } from "./components/ShrinesView";
 import { SettingsView } from "./components/SettingsView";
 import { Shortcuts } from "./components/Shortcuts";
 import { Simulator } from "./components/Simulator";
@@ -53,6 +54,7 @@ export function App() {
             : current === "market" ? <MarketView state={state} />
             : current === "deliveries" ? <DeliveriesView state={state} />
             : current === "skills" ? <SkillsView state={state} />
+            : current === "shrines" ? <ShrinesView state={state} />
             : current === "ledger" ? <LedgerView state={state} onAdd={addEntry} onRemove={removeEntry} />
             : current === "nft" ? <NftActivityView state={state} onAdd={addNft} onEdit={editNft} onRemove={removeNft} />
             : <Dashboard state={state} />}
