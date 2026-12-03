@@ -1,4 +1,5 @@
 import chapters from "./data/chapters.json";
+import { BOUNTY_BONUS, bonusWeek, bountyTickets, isObsidian } from "./bounties";
 import { currentChapter, ticketsFor, utcDay, type Chapter } from "./deliveries";
 import type { Farm } from "./farm";
 
@@ -12,7 +13,6 @@ import type { Farm } from "./farm";
 const DAY = 86_400_000, WEEK = 7 * DAY;
 const TICKET_NAME = chapters.ticketName as Record<string, string>;
 const TICKET_NPCS = Object.keys(chapters.tickets);
-const BOUNTY_BONUS = chapters.bountyBonus as number;
 const TRACK = chapters.track as Record<string, { free: number; premium: number }>;
 
 export interface Source {
@@ -38,16 +38,22 @@ export interface TicketPlan {
 }
 
 /** Monday 00:00 UTC resets strictly after `now` and before `end`. */
-function weekResets(now: number, end: number): number {
+function weekResets(now: number, end: number): number[] {
   const d = new Date(utcDay(now));
-  let t = utcDay(now) + (((8 - d.getUTCDay()) % 7) || 7) * DAY;
-  let n = 0;
-  for (; t < end; t += WEEK) n++;
-  return n;
+  const out: number[] = [];
+  for (let t = utcDay(now) + (((8 - d.getUTCDay()) % 7) || 7) * DAY; t < end; t += WEEK) out.push(t);
+  return out;
+}
+
+export interface PlanOptions {
+  /** Leave the Obsidian bounties out, and with them the weekly bonus (it needs the whole Mega board). */
+  skipObsidian?: boolean;
+  /** Share of the weekly chores done (1 = all of them). */
+  choresDone?: number;
 }
 
 /** `off`: the NPCs whose ticket delivery you skip (Tywin by default). */
-export function ticketPlan(farm: Farm, now: number, off: Set<string> = new Set(["tywin"])): TicketPlan | null {
+export function ticketPlan(farm: Farm, now: number, off: Set<string> = new Set(["tywin"]), opts: PlanOptions = {}): TicketPlan | null {
   const chapter = currentChapter(now);
   if (!chapter) return null;
   const ticket = TICKET_NAME[chapter.name];
@@ -73,19 +79,24 @@ export function ticketPlan(farm: Farm, now: number, off: Set<string> = new Set([
   const extras = TICKET_NPCS.filter((n) => off.has(n)).map((npc) => ({ npc, ...deliveries(npc) })).filter((x) => x.per > 0);
   const perDay = others.reduce((a, x) => a + x.per, 0);
 
-  // Bounty board: what is left this week, then a full board and its bonus each Monday.
-  const reqs = farm.bounties?.requests ?? [];
+  // Bounty board: what is left this week, then a full board each Monday, and the bonus on the weeks that have one.
+  const reqs = (farm.bounties?.requests ?? []).filter((r) => !(opts.skipObsidian && isObsidian(r.name)));
   const done = new Set((farm.bounties?.completed ?? []).map((c) => c.id));
-  const capsOf = (r: { items?: Record<string, number> }) => r.items?.[ticket] ?? 0;
+  const capsOf = (r: { items?: Record<string, number> }) => bountyTickets(farm, r.items?.[ticket] ?? 0, chapter.name);
   const board = reqs.reduce((a, r) => a + capsOf(r), 0);
   const boardLeft = reqs.filter((r) => !done.has(r.id)).reduce((a, r) => a + capsOf(r), 0);
   const weekStart = today - (((new Date(today).getUTCDay() + 6) % 7) * DAY);
-  const bonusLeft = (farm.bounties?.bonusClaimedAt ?? 0) >= weekStart ? 0 : BOUNTY_BONUS;
+  const bonus = opts.skipObsidian ? 0 : BOUNTY_BONUS;
+  const bonusLeft = (farm.bounties?.bonusClaimedAt ?? 0) >= weekStart || !bonusWeek(now) ? 0 : bonus;
   const resets = weekResets(now, chapter.end);
+  const bonusWeeks = resets.filter(bonusWeek).length;
 
+  // Chores: a share of each week's board; this week, what is still to do to reach that share.
+  const share = Math.min(1, Math.max(0, opts.choresDone ?? 1));
   const chores = Object.values(farm.choreBoard?.chores ?? {});
   const choreWeek = chores.reduce((a, c) => a + (c.reward?.items?.[ticket] ?? 0), 0);
   const choreLeft = chores.filter((c) => !c.completedAt).reduce((a, c) => a + (c.reward?.items?.[ticket] ?? 0), 0);
+  const choreThisWeek = Math.min(choreLeft, Math.max(0, Math.round(choreWeek * share) - (choreWeek - choreLeft)));
 
   const track = TRACK[chapter.name] ?? { free: 0, premium: 0 };
   const banner = Number(farm.inventory?.[`${chapter.name} Banner`] ?? 0) > 0 || Number(farm.inventory?.["Lifetime Farmer Banner"] ?? 0) > 0;
@@ -93,10 +104,12 @@ export function ticketPlan(farm: Farm, now: number, off: Set<string> = new Set([
   const sources: Source[] = [
     { id: "deliveries", label: extras.length ? "Livraisons choisies" : "Toutes les livraisons à tickets", total: others.reduce((a, x) => a + x.total, 0),
       detail: `${perDay} par jour × ${days} jours, plus ${doubleDays.length + estimated} jours de double livraison` },
-    { id: "bounties", label: "Bounties et bonus de la semaine", total: boardLeft + bonusLeft + resets * (board + BOUNTY_BONUS),
-      detail: `${board} par tableau + ${BOUNTY_BONUS} de bonus, ${resets} nouveaux tableaux d'ici la fin` },
-    { id: "chores", label: "Chores", total: choreLeft + resets * choreWeek,
-      detail: `${choreWeek} par semaine` },
+    { id: "bounties", label: opts.skipObsidian ? "Bounties sans Obsidian ni bonus" : "Bounties et bonus de la semaine",
+      total: boardLeft + bonusLeft + resets.length * board + bonusWeeks * bonus,
+      detail: `${board} par tableau${bonus ? ` + ${bonus} de bonus` : ""}, ${resets.length} nouveaux tableaux d'ici la fin`
+        + (bonus && bonusWeeks < resets.length ? `, sans bonus la semaine des enchères` : "") },
+    { id: "chores", label: share < 1 ? `Chores (${Math.round(share * 100)} % faites)` : "Chores", total: choreThisWeek + Math.round(resets.length * choreWeek * share),
+      detail: `${choreWeek} par semaine${share < 1 ? `, ${Math.round(choreWeek * share)} comptées` : ""}` },
     { id: "track", label: banner ? "Track du chapitre (gratuit + Banner)" : "Track du chapitre (gratuit)",
       total: 0, detail: `jusqu'à ${track.free + (banner ? track.premium : 0)} sur tout le chapitre, déjà en partie pris : non compté` },
     { id: "extra", label: "Livraisons non cochées", total: extras.reduce((a, x) => a + x.total, 0),

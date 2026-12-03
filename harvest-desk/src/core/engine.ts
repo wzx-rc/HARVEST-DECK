@@ -509,6 +509,16 @@ export class Engine {
     return scale(avg, this.f.wears("Lava Swimwear") ? 0.5 : 1);
   }
 
+  /** FLOWER for one pit's ingredients (Oil at its drilling cost). */
+  lavaPitCost(): number {
+    return Object.entries(this.lavaPitItems()).reduce((a, [k, n]) => a + n * (k === "Oil" ? this.oilPrice() : this.price(k)), 0);
+  }
+
+  /** What one Obsidian costs to make: a pit's ingredients over its yield. */
+  obsidianCost(): number {
+    return this.lavaPitCost() / this.obsidianYield();
+  }
+
   /**
    * Obsidian: only one can be sold a week, so only that sale counts (the rest goes to bounties and
    * Sunstones, too indirect to price). The ingredients of every pit started are a cost. Oil at its drilling cost.
@@ -518,7 +528,7 @@ export class Engine {
     if (!pits) return [];
     const sold = Math.min(pits * this.obsidianYield(), OBSIDIAN_SALES_PER_DAY);
     const uses = scale(this.lavaPitItems(), pits);
-    const cost = Object.entries(uses).reduce((a, [k, n]) => a + n * (k === "Oil" ? this.oilPrice() : this.price(k)), 0);
+    const cost = pits * this.lavaPitCost();
     return [flows(line("Obsidian", "Obsidian (1 vente par semaine)", sold * this.price("Obsidian"), cost, sold), { Obsidian: sold }, uses)];
   }
 

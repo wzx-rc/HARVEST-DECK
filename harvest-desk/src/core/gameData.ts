@@ -210,3 +210,19 @@ export const FRUITS: Record<string, { seed: string; price: number }> = {
   Lunara: { seed: "Lunara Seed", price: 750 },
   Duskberry: { seed: "Duskberry Seed", price: 1250 },
 };
+
+/**
+ * Crafting Box doll recipes, as the game shows them (not in the public code): 8 of one item around a Doll.
+ * Sizzle, Lunar, Bloom, Ember, Harvest, Shadow and Lumber Doll are left out until their items are known.
+ */
+export const DOLL_RECIPES: Record<string, Record<string, number>> = {
+  Doll: { Leather: 4, Wool: 5 },
+  "Moo Doll": { Leather: 8, Doll: 1 },
+  "Crude Doll": { Oil: 8, Doll: 1 },
+  "Wooly Doll": { "Merino Wool": 8, Doll: 1 },
+  "Juicy Doll": { Tomato: 8, Doll: 1 },
+  "Cluck Doll": { Feather: 8, Doll: 1 },
+  "Gilded Doll": { Gold: 8, Doll: 1 },
+  "Buzz Doll": { Honey: 8, Doll: 1 },
+  "Angler Doll": { Seaweed: 8, Doll: 1 },
+};

@@ -41,7 +41,7 @@ export interface Farm {
   delivery?: { orders?: Order[]; fulfilledCount?: number };
   npcs?: Record<string, { deliveryCount?: number; skippedCount?: number; deliveryCompletedAt?: number }>;
   // Read by the chapter ticket plan.
-  bounties?: { requests?: { id: string; name: string; items?: Record<string, number>; coins?: number }[]; completed?: { id: string; soldAt?: number }[]; bonusClaimedAt?: number };
+  bounties?: { requests?: { id: string; name: string; items?: Record<string, number>; coins?: number; level?: number }[]; completed?: { id: string; soldAt?: number }[]; bonusClaimedAt?: number };
   choreBoard?: { chores?: Record<string, { name?: string; reward?: { items?: Record<string, number> }; startedAt?: number; completedAt?: number }> };
   calendar?: { dates?: { name: string; date: string }[] };
   farmActivity?: Record<string, number>;

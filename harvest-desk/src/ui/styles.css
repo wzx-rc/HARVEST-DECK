@@ -627,3 +627,23 @@ html.widget-mode #root{height:100%}
 .shrine-net div{display:flex;flex-direction:column;gap:2px;min-width:0}
 .shrine-net b{font-family:var(--display);font-size:18px;font-variant-numeric:tabular-nums}
 .shrine-net small.usd{color:var(--dim);font-size:12px}
+
+/* Bounty board and ticket goal options */
+.board-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+.board-sum > div{background:var(--raise);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.board-sum b{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums}
+.board-sum small{font-size:12px}
+.nfttbl.board{min-width:520px}
+.nfttbl.board td:last-child{width:auto;padding-right:8px;text-align:right}
+.nfttbl.board td{padding:6px 8px}
+.nfttbl.board .bname{display:flex;align-items:center;gap:8px;color:var(--text);font-size:inherit}
+.nfttbl.board .bname b{display:inline;font-weight:600}
+.nfttbl.board .bname small{color:var(--dim)}
+.nfttbl.board tr.off td{opacity:.4;text-decoration:line-through}
+.nfttbl.board tr.sub td{color:var(--dim);font-size:12.5px;padding-top:14px;text-align:left}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.opt{display:flex;align-items:flex-start;gap:8px;background:var(--raise);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;flex:1 1 260px;font-size:13px}
+.opt input{accent-color:var(--gold);margin-top:3px}
+.opt b{display:block;font-weight:600}
+.opt span{color:var(--dim)}
+.opt span b{color:var(--text)}
