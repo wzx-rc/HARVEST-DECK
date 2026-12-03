@@ -64,7 +64,7 @@ export function BountyBoard({ farm, market, now, skipObsidian, deliveryPerTicket
 
       <p className="foot">
         Obsidian au coût d'une Lava Pit divisé par ce qu'elle donne (elle ne se vend qu'une fois par semaine), fruits géants au prix du shop,
-        animaux au prix d'un nouveau (sa nourriture est déjà dans les Revenus). Coins au taux de la banque, gems au prix où tu les achètes.
+        poupées au prix de leur recette, animaux au prix d'un nouveau (sa nourriture est déjà dans les Revenus). Coins au taux de la banque, gems au prix où tu les achètes.
         {b.unknown.length ? ` Sans prix, comptés 0 : ${b.unknown.join(", ")}.` : ""} Une * signale un coût en partie estimé.
       </p>
     </section>

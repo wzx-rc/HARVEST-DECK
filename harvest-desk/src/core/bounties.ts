@@ -2,7 +2,7 @@ import chapters from "./data/chapters.json";
 import { currentChapter } from "./deliveries";
 import { Engine, type Market } from "./engine";
 import { FarmView, type Farm } from "./farm";
-import { COINS_PER_FLOWER } from "./gameData";
+import { COINS_PER_FLOWER, DOLL_RECIPES } from "./gameData";
 import { gemCost } from "./gems";
 import { Valuer } from "./valuation";
 
@@ -11,6 +11,7 @@ import { Valuer } from "./valuation";
  * - sellBounty.ts → generateBountyTicket: each bounty paying tickets gives +1 per chapter boost item
  *   (the Duende set), generateBountyCoins: animal coins ×(1 + Bountiful Bounties).
  * - sellAnimal.ts: an animal bounty takes the animal away; it is priced at a new one (animals.ts).
+ * - Dolls: their Crafting Box recipe (DOLL_RECIPES).
  * - claimBountyBonus.ts: the weekly bonus needs every non-animal bounty done (the "Mega Bounty Board"),
  *   and is not given on the weeks in NO_BONUS_BOUNTIES_WEEK.
  */
@@ -88,7 +89,12 @@ export function boardSummary(farm: Farm, market: Market, now: number): BoardSumm
   const ticket = (chapter && TICKET_NAME[chapter]) || "";
   const engine = new Engine(farm, {}, market);
   const obsidianCost = engine.obsidianCost();
-  const valuer = new Valuer(market, { Oil: engine.oilPrice(), Obsidian: obsidianCost });
+  const known: Record<string, number> = { Oil: engine.oilPrice(), Obsidian: obsidianCost };
+  // Dolls: their Crafting Box recipe, the plain Doll first since the others hold one.
+  const dolls = new Valuer(market, known);
+  known.Doll = dolls.basket(DOLL_RECIPES.Doll).flower;
+  for (const [name, items] of Object.entries(DOLL_RECIPES)) if (name !== "Doll") known[name] = new Valuer(market, known).basket(items).flower;
+  const valuer = new Valuer(market, known);
   const f = new FarmView(farm);
   const bountiful = f.skill("Bountiful Bounties");
   const coinBoost = 1 + (bountiful ? BOUNTIFUL[Math.min(bountiful, 3) - 1] : 0);

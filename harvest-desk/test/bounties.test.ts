@@ -25,6 +25,12 @@ describe("boardSummary", () => {
     expect(chickens.cost).toBeCloseTo((chickens.count * 50) / COINS_PER_FLOWER, 6);
     expect(b.animals.back).toBeGreaterThan(b.animals.cost);
   });
+  it("prices a doll at its Crafting Box recipe, a Doll inside", () => {
+    const moo = b.lines.find((l) => l.name === "Moo Doll")!;
+    const p = market.prices;
+    expect(moo.unknown).toBe(false);
+    expect(moo.cost).toBeCloseTo(8 * p.Leather + 4 * p.Leather + 5 * p.Wool, 6);
+  });
   it("gives the bonus except on the auction and rest weeks", () => {
     expect(b.bonus).toBe(100);
     expect(weekKey(Date.parse("2027-01-06T12:00:00Z"))).toBe("2027-01-04");
