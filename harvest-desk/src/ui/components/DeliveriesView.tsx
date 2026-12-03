@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { summarizeDeliveries, type NpcSummary } from "../../core/deliveries";
+import { BountyBoard } from "./BountyBoard";
 import { TicketGoal } from "./TicketGoal";
 import type { AppState } from "../../shared/types";
 import { Icon } from "../icons";
@@ -17,6 +18,8 @@ export function DeliveriesView({ state }: { state: AppState }) {
   const ticketNpcs = npcs.filter((n) => n.kind === "tickets" && n.tickets > 0).sort((a, b) => a.cost / a.tickets - b.cost / b.tickets);
   const paid = npcs.filter((n) => n.kind !== "tickets").sort((a, b) => (b.reward - b.cost) - (a.reward - a.cost));
   const [off, setOff] = usePersisted<Set<string>>("deliveries.off", () => new Set<string>());
+  const [skipObsidian, setSkipObsidian] = usePersisted("tickets.skipObsidian", false);
+  const [chores70, setChores70] = usePersisted("tickets.chores70", false);
   const chosen = ticketNpcs.filter((n) => !off.has(n.npc));
   const toggle = (npc: string) => setOff((s) => { const n = new Set(s); n.has(npc) ? n.delete(npc) : n.add(npc); return n; });
   const avgPerTicket = ticketNpcs.reduce((a, n) => a + n.cost, 0) / Math.max(1, ticketNpcs.reduce((a, n) => a + n.tickets, 0));
@@ -84,7 +87,10 @@ export function DeliveriesView({ state }: { state: AppState }) {
         </section>
       </div>
 
-      <TicketGoal farm={farm} now={now} npcs={ticketNpcs} rate={rate} off={off} />
+      <BountyBoard farm={farm} market={market} now={now} skipObsidian={skipObsidian} deliveryPerTicket={dayTickets ? dayCost / dayTickets : avgPerTicket} />
+
+      <TicketGoal farm={farm} now={now} npcs={ticketNpcs} rate={rate} off={off}
+        skipObsidian={skipObsidian} setSkipObsidian={setSkipObsidian} chores70={chores70} setChores70={setChores70} />
 
       <section className="card stat" aria-labelledby="h-paid">
         <h2 id="h-paid">Livraisons payées</h2>

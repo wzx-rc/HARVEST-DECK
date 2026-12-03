@@ -32,10 +32,11 @@ describe("ticketPlan", () => {
     expect(b.total).toBeGreaterThan(4000);
     expect(p.sources.find((s) => s.id === "chores")!.total).toBeGreaterThan(300);
   });
-  it("says 2 × 9000 is out of reach without Tywin from 1134", () => {
+  it("says 2 × 9000 needs Tywin from 1134, the bounties paying +3 with the Duende set", () => {
     const v = verdict(p, 1134, 18000);
-    expect(v.verdict).toBe("no");
-    expect(v.missing).toBeGreaterThan(2000);
+    expect(v.verdict).toBe("add");
+    expect(v.toAdd).toEqual(["tywin"]);
+    expect(v.missing).toBeGreaterThan(1000);
     expect(verdict(p, 1134, 9000).verdict).toBe("easy");
   });
   it("follows the deliveries you choose", () => {

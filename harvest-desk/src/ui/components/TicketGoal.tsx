@@ -22,8 +22,11 @@ const COLOR: Record<Source["id"], string> = { deliveries: "var(--gold)", bountie
  * Can the chapter goal (Duende Hat, Hat + Monument, or two 9000-ticket items) be reached before the end with the deliveries
  * ticked above, and which of the others would it take?
  */
-export function TicketGoal({ farm, now, npcs, rate, off }: { farm: Farm; now: number; npcs: NpcSummary[]; rate: number; off: Set<string> }) {
-  const plan = useMemo(() => ticketPlan(farm, now, off), [farm, now, off]);
+export function TicketGoal({ farm, now, npcs, rate, off, skipObsidian, setSkipObsidian, chores70, setChores70 }: {
+  farm: Farm; now: number; npcs: NpcSummary[]; rate: number; off: Set<string>;
+  skipObsidian: boolean; setSkipObsidian: (v: boolean) => void; chores70: boolean; setChores70: (v: boolean) => void;
+}) {
+  const plan = useMemo(() => ticketPlan(farm, now, off, { skipObsidian, choresDone: chores70 ? 0.7 : 1 }), [farm, now, off, skipObsidian, chores70]);
   const key = plan ? `hd.tickets.${plan.chapter.name}` : "";
   const [owned, setOwned] = useState(() => (plan ? read(key + ".owned", plan.seen) : 0));
   const [goal, setGoal] = useState(() => (plan ? read(key + ".goal", 18000) : 18000));
@@ -70,8 +73,14 @@ export function TicketGoal({ farm, now, npcs, rate, off }: { farm: Farm; now: nu
       </div>
       <p className="hint">
         Ce que tu peux encore gagner d'ici la fin du chapitre ({nf(plan.daysLeft)} jours), en faisant chaque jour les livraisons cochées au-dessus
-        et chaque semaine tout le tableau de bounties et les chores.
+        et chaque semaine le tableau de bounties et les chores.
       </p>
+      <div className="opts" role="group" aria-label="Options">
+        <label className="opt"><input type="checkbox" checked={skipObsidian} onChange={(e) => setSkipObsidian(e.target.checked)} />
+          <span><b>Sans les 3 Obsidian ni le bonus</b> les bounties Obsidian ne sont pas faites, donc pas de bonus de tableau complet</span></label>
+        <label className="opt"><input type="checkbox" checked={chores70} onChange={(e) => setChores70(e.target.checked)} />
+          <span><b>30 % des Weekly Chores pas faites</b> seules 70 % des chores de chaque semaine comptent</span></label>
+      </div>
 
       <div className="goal">
         <div>
