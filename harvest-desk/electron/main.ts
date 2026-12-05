@@ -467,6 +467,12 @@ app.whenReady().then(() => {
     return publish({ nft: nftList() });
   });
   ipcMain.handle("yakamon:list", () => yakaList());
+  // Numbers read from the screenshots, for the Yakamon dashboard; null when there is no file yet.
+  ipcMain.handle("yakamon:data", () => {
+    const p = join(yakaDir(), "data.json");
+    if (!existsSync(p)) return null;
+    try { return JSON.parse(readFileSync(p, "utf8").replace(/^﻿/, "")); } catch { return null; }
+  });
   ipcMain.handle("yakamon:add", (_e, tab: YakaTab, files: YakaFile[]) => yakaAdd(tab, files));
   ipcMain.handle("yakamon:remove", (_e, id: string) => {
     if (safeId(id) && existsSync(join(yakaDir(), id))) unlinkSync(join(yakaDir(), id));

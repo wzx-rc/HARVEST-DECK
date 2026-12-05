@@ -22,6 +22,7 @@ const bridge: HarvestBridge = {
   yakaAdd: (tab, files) => ipcRenderer.invoke("yakamon:add", tab, files),
   yakaRemove: (id) => ipcRenderer.invoke("yakamon:remove", id),
   yakaOpen: (tab, day) => ipcRenderer.invoke("yakamon:open", tab, day),
+  yakaData: () => ipcRenderer.invoke("yakamon:data"),
   log: (level, where, message) => ipcRenderer.send("log", level, where, message),
   openLogs: () => ipcRenderer.invoke("log:open"),
   windowAction: (action) => ipcRenderer.send("window", action),

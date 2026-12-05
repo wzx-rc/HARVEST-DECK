@@ -5,6 +5,7 @@ import type { LedgerEntry } from "../core/ledger";
 import type { NftTrade } from "../core/nftActivity";
 import type { TimerGroup } from "../core/timers";
 import type { YakaFile, YakaShot, YakaTab } from "../core/yakamon";
+import type { YakaData } from "../core/yakamon-data";
 
 export interface Snapshot { at: number; farmActivity: Record<string, number> }
 
@@ -76,6 +77,8 @@ export interface HarvestBridge {
   yakaRemove(id: string): Promise<YakaShot[]>;
   /** Opens a tab's folder, or one day's folder, in the file explorer. */
   yakaOpen(tab: YakaTab, day?: string): Promise<string>;
+  /** Numbers read from the screenshots (yakamon/data.json), or null. */
+  yakaData(): Promise<YakaData | null>;
   /** Writes a renderer error to the crash journal. */
   log(level: "warn" | "error", where: string, message: string): void;
   /** Opens the folder that holds the crash journal. */
