@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { dayKey, dayLabel, groupByDay, isImageName, YAKA_TABS, type YakaFile, type YakaShot, type YakaTab } from "../../core/yakamon";
+import { dayKey, dayLabel, groupByDay, isImageName, YAKA_TABS, type YakaData, type YakaFile, type YakaShot, type YakaTab } from "../../core/yakamon";
 import { Icon } from "../icons";
+import { YakaDashboard } from "./YakaDashboard";
 import { bridge } from "../useAppState";
 import { usePersisted } from "../usePersisted";
 
@@ -9,6 +10,19 @@ const plural = (n: number, w: string) => `${n} ${w}${n > 1 ? "s" : ""}`;
 
 /** Outside Electron the pictures stay in memory, for the browser preview. */
 let memory: YakaShot[] = [];
+/** Example values for the browser preview. */
+const DEMO: YakaData = {
+  trading: [
+    { day: "2026-12-04", time: "09:10:00", values: [
+      { item: "Lumber", label: "Prix", value: 0.11, unit: "FLOWER" }, { item: "Iron Ore", label: "Prix", value: 0.35, unit: "FLOWER" },
+      { item: "Clay Bricks", label: "Prix", value: 0.48, unit: "FLOWER" }, { label: "Solde", value: 3510, unit: "FLOWER" }] },
+    { day: "2026-12-05", time: "05:35:59", values: [
+      { item: "Lumber", label: "Prix", value: 0.12, unit: "FLOWER" }, { item: "Lumber", label: "Annonces", value: 75 },
+      { item: "Iron Ore", label: "Prix", value: 0.335, unit: "FLOWER" }, { item: "Iron Ore", label: "Annonces", value: 85 },
+      { item: "Clay Bricks", label: "Prix", value: 0.5, unit: "FLOWER" }, { item: "Clay Bricks", label: "Annonces", value: 46 }] },
+    { day: "2026-12-05", time: "06:02:06", values: [{ label: "Solde", value: 3632.41, unit: "FLOWER" }] },
+  ],
+};
 
 async function toFiles(list: File[]): Promise<YakaFile[]> {
   const imgs = list.filter((f) => f.type.startsWith("image/") || isImageName(f.name));
@@ -27,6 +41,7 @@ async function toFiles(list: File[]): Promise<YakaFile[]> {
 export function YakamonView() {
   const [tab, setTab] = usePersisted<YakaTab>("yakamon.tab", "trading");
   const [all, setShots] = useState<YakaShot[]>([]);
+  const [data, setData] = useState<YakaData>({});
   const shots = useMemo(() => all.filter((s) => s.tab === tab), [all, tab]);
   const tabLabel = YAKA_TABS.find((t) => t.k === tab)!.label;
   const [over, setOver] = useState(false);
@@ -37,7 +52,10 @@ export function YakamonView() {
   const flat = useMemo(() => days.flatMap((d) => d.shots), [days]);
   const shown = flat.find((s) => s.id === open);
 
-  useEffect(() => { const b = bridge(); if (b) b.yakaList().then(setShots); else setShots(memory); }, []);
+  useEffect(() => {
+    const b = bridge();
+    if (b) { b.yakaList().then(setShots); b.yakaData().then(setData); } else { setShots(memory); setData(DEMO); }
+  }, []);
 
   const add = useCallback(async (list: File[]) => {
     const files = await toFiles(list);
@@ -102,6 +120,8 @@ export function YakamonView() {
           );
         })}
       </div>
+
+      <YakaDashboard entries={data[tab] ?? []} />
 
       <div
         className={`yk-drop${over ? " over" : ""}`}
