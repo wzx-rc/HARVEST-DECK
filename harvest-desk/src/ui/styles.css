@@ -647,3 +647,29 @@ html.widget-mode #root{height:100%}
 .opt b{display:block;font-weight:600}
 .opt span{color:var(--dim)}
 .opt span b{color:var(--text)}
+
+/* Yakamon: screenshots filed by day */
+.yk-drop{display:flex;align-items:center;gap:16px;flex-wrap:wrap;border:1.5px dashed var(--line-strong);border-radius:14px;padding:20px 22px;background:var(--surface);transition:border-color .15s,background .15s}
+.yk-drop.over{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 8%,var(--surface))}
+.yk-drop-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:var(--raise);color:var(--gold)}
+.yk-drop-text{display:flex;flex-direction:column;gap:3px;flex:1;min-width:200px}
+.yk-btn{padding:6px 12px;font-weight:500;font-size:13px}
+.yk-empty{margin:8px 0}
+.yk-day{display:flex;flex-direction:column;gap:14px}
+.yk-day-head{display:flex;align-items:baseline;gap:12px}
+.yk-day-head h3{margin:0;font-size:16px}
+.yk-day-head .grow{flex:1}
+.yk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.yk-thumb{position:relative;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--raise);cursor:pointer;aspect-ratio:16/10}
+.yk-thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .2s}
+.yk-thumb:hover img{transform:scale(1.03)}
+.yk-thumb:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.yk-time{position:absolute;left:6px;bottom:6px;font-size:12px;font-variant-numeric:tabular-nums;background:rgba(0,0,0,.6);color:#fff;border-radius:6px;padding:2px 6px}
+.yk-view{position:fixed;inset:0;z-index:50;background:rgba(10,6,8,.82);display:grid;place-items:center;padding:32px}
+.yk-view figure{margin:0;display:flex;flex-direction:column;gap:10px;max-width:min(1400px,100%);max-height:100%}
+.yk-view img{max-width:100%;max-height:calc(100vh - 140px);object-fit:contain;border-radius:8px;background:#000}
+.yk-view figcaption{display:flex;align-items:center;gap:10px;color:var(--text)}
+.yk-view figcaption .grow{flex:1}
+.yk-tabs{margin-top:0}
+.yk-tabs .btn{padding:8px 16px;font-size:14px}
+.yk-count{margin-left:8px;font-size:12px;font-variant-numeric:tabular-nums;opacity:.75}

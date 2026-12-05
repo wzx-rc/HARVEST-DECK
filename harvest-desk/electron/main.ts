@@ -1,6 +1,8 @@
-import { app, BrowserWindow, ipcMain, nativeTheme, Notification, screen, shell } from "electron";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { app, BrowserWindow, ipcMain, nativeTheme, net, Notification, protocol, screen, shell } from "electron";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { dayKey, fileNameFor, isDayKey, isImageName, isYakaTab, safeId, YAKA_TABS, type YakaFile, type YakaShot, type YakaTab } from "../src/core/yakamon";
 import type { Market } from "../src/core/engine";
 import type { Farm, Order } from "../src/core/farm";
 import { type FarmMeta, ledgerFromMetas, metaOf, restBetween, thinMetas } from "../src/core/ledger";
@@ -15,6 +17,8 @@ import { installCrashHandlers, log, logDir, setSecrets } from "./log";
 // Same data folder for `npm start` and the installed app (the installer may rename the app).
 app.setPath("userData", join(app.getPath("appData"), "harvest-desk"));
 installCrashHandlers();
+// Yakamon screenshots are shown from the app's own folder through this address.
+protocol.registerSchemesAsPrivileged([{ scheme: "hd-yakamon", privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 // Windows shows notifications only for an app with an id (the installer's appId).
 if (process.platform === "win32") app.setAppUserModelId("com.wzx.harvestdesk");
 
@@ -35,6 +39,44 @@ function readJson<T>(n: string, fallback: T): T {
 function writeJson(n: string, v: unknown) {
   if (!existsSync(dir())) mkdirSync(dir(), { recursive: true });
   writeFileSync(file(n), JSON.stringify(v));
+}
+
+/** Yakamon screenshots: <userData>/yakamon/<tab>/<day>/<hour>-<name>.png, the file date set to when it was taken. */
+const yakaDir = () => join(dir(), "yakamon");
+const MAX_SHOT = 25 * 1024 * 1024;
+
+function yakaList(): YakaShot[] {
+  const out: YakaShot[] = [];
+  for (const { k: tab } of YAKA_TABS) {
+    const root = join(yakaDir(), tab);
+    if (!existsSync(root)) continue;
+    for (const day of readdirSync(root)) {
+      if (!isDayKey(day)) continue;
+      for (const name of readdirSync(join(root, day))) {
+        if (!isImageName(name)) continue;
+        const st = statSync(join(root, day, name));
+        const id = `${tab}/${day}/${name}`;
+        out.push({ id, tab, day, name, at: st.mtimeMs, size: st.size, url: `hd-yakamon://shot/${tab}/${day}/${encodeURIComponent(name)}?v=${Math.round(st.mtimeMs)}` });
+      }
+    }
+  }
+  return out;
+}
+
+function yakaAdd(tab: YakaTab, files: YakaFile[]): YakaShot[] {
+  if (!isYakaTab(tab)) return yakaList();
+  for (const f of files ?? []) {
+    if (!f?.data || f.data.byteLength > MAX_SHOT || !isImageName(f.name || "x.png")) continue;
+    const at = Number.isFinite(f.at) && f.at > 0 && f.at <= Date.now() + 60_000 ? f.at : Date.now();
+    const day = dayKey(at), folder = join(yakaDir(), tab, day);
+    mkdirSync(folder, { recursive: true });
+    let name = fileNameFor(f.name || "capture.png", at);
+    for (let i = 2; existsSync(join(folder, name)); i++) name = name.replace(/(-\d+)?(\.\w+)$/, `-${i}$2`);
+    const path = join(folder, name);
+    writeFileSync(path, Buffer.from(f.data));
+    utimesSync(path, at / 1000, at / 1000);
+  }
+  return yakaList();
 }
 
 /** Settings live in the user's app data folder. The env variables are a fallback for developers. */
@@ -423,6 +465,24 @@ app.whenReady().then(() => {
     nfts = nfts.flatMap((t) => (t.id !== id ? [t] : t.how === "manual" ? [] : [{ ...t, hidden: true }]));
     saveNfts(nfts);
     return publish({ nft: nftList() });
+  });
+  ipcMain.handle("yakamon:list", () => yakaList());
+  ipcMain.handle("yakamon:add", (_e, tab: YakaTab, files: YakaFile[]) => yakaAdd(tab, files));
+  ipcMain.handle("yakamon:remove", (_e, id: string) => {
+    if (safeId(id) && existsSync(join(yakaDir(), id))) unlinkSync(join(yakaDir(), id));
+    return yakaList();
+  });
+  ipcMain.handle("yakamon:open", (_e, tab: YakaTab, day?: string) => {
+    const base = isYakaTab(tab) ? join(yakaDir(), tab) : yakaDir();
+    const p = day && isDayKey(day) && existsSync(join(base, day)) ? join(base, day) : base;
+    mkdirSync(p, { recursive: true });
+    return shell.openPath(p);
+  });
+  protocol.handle("hd-yakamon", (req) => {
+    const u = new URL(req.url);
+    const id = decodeURIComponent(u.pathname.replace(/^\//, ""));
+    if (u.host !== "shot" || !safeId(id)) return new Response("not found", { status: 404 });
+    return net.fetch(pathToFileURL(join(yakaDir(), id)).toString());
   });
   ipcMain.on("open", (_e, url: string) => { if (/^https:\/\//.test(url)) shell.openExternal(url); });
 

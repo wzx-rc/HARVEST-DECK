@@ -7,6 +7,7 @@ import { GrowthCurve } from "./components/GrowthCurve";
 import { LedgerView } from "./components/LedgerView";
 import { MarketView } from "./components/MarketView";
 import { NftActivityView } from "./components/NftActivityView";
+import { YakamonView } from "./components/YakamonView";
 import { Kpis } from "./components/Kpis";
 import { MineralsCard } from "./components/MineralsCard";
 import { PaybackCard } from "./components/PaybackCard";
@@ -47,6 +48,7 @@ export function App() {
             demo={state.mode === "demo"} busy={busy} fetchedAt={state.fetchedAt} onRefresh={() => refresh(true)} />
           <Banner state={state} onRetry={() => refresh(true)} onImport={importHistory} />
           {current === "settings" ? <SettingsView state={state} onImport={importHistory} />
+            : current === "yakamon" ? <YakamonView />
             : !ready ? null
             : current === "timers" ? <TimersView state={state} />
             : current === "value" ? <FarmValueView state={state} />
@@ -58,7 +60,7 @@ export function App() {
             : current === "ledger" ? <LedgerView state={state} onAdd={addEntry} onRemove={removeEntry} />
             : current === "nft" ? <NftActivityView state={state} onAdd={addNft} onEdit={editNft} onRemove={removeNft} />
             : <Dashboard state={state} />}
-          {current !== "settings" && !ready ? (
+          {current !== "settings" && current !== "yakamon" && !ready ? (
             <p className="skeleton">{busy || state.status === "idle" ? "Lecture de la ferme…" : "Rien à afficher pour l'instant."}</p>
           ) : null}
         </main>
