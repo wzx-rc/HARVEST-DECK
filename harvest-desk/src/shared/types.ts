@@ -4,7 +4,7 @@ import type { Market } from "../core/engine";
 import type { LedgerEntry } from "../core/ledger";
 import type { NftTrade } from "../core/nftActivity";
 import type { TimerGroup } from "../core/timers";
-import type { YakaFile, YakaShot, YakaTab } from "../core/yakamon";
+import type { YakaData, YakaFile, YakaShot, YakaTab } from "../core/yakamon";
 
 export interface Snapshot { at: number; farmActivity: Record<string, number> }
 
@@ -72,6 +72,8 @@ export interface HarvestBridge {
   removeNft(id: string): Promise<AppState>;
   /** Yakamon screenshots filed by day on this computer. */
   yakaList(): Promise<YakaShot[]>;
+  /** Values read from the screenshots (yakamon/data.json). */
+  yakaData(): Promise<YakaData>;
   yakaAdd(tab: YakaTab, files: YakaFile[]): Promise<YakaShot[]>;
   yakaRemove(id: string): Promise<YakaShot[]>;
   /** Opens a tab's folder, or one day's folder, in the file explorer. */
