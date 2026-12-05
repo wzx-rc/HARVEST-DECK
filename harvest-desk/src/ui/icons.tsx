@@ -199,6 +199,11 @@ const ICONS: Record<string, ReactElement> = {
       <path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z" /><path d="M8.5 13.5 11 11l2 2 2.5-2.5" />
     </g>
   ),
+  image: (
+    <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round">
+      <rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="1.8" /><path d="M21 16l-5-5-8 8" />
+    </g>
+  ),
   close: <path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />,
   refresh: (
     <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">

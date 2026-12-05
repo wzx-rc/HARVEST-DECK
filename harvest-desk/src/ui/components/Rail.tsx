@@ -1,6 +1,6 @@
 import { Icon } from "../icons";
 
-export type View = "revenue" | "timers" | "value" | "procs" | "market" | "deliveries" | "skills" | "shrines" | "ledger" | "nft" | "settings";
+export type View = "revenue" | "timers" | "value" | "procs" | "market" | "deliveries" | "skills" | "shrines" | "ledger" | "nft" | "yakamon" | "settings";
 
 export const VIEWS: { v: View; label: string; icon: string }[] = [
   { v: "revenue", label: "Revenus", icon: "revenue" },
@@ -13,6 +13,7 @@ export const VIEWS: { v: View; label: string; icon: string }[] = [
   { v: "shrines", label: "Shrines", icon: "lightning" },
   { v: "ledger", label: "Gains", icon: "ledger" },
   { v: "nft", label: "Activité NFT", icon: "nft" },
+  { v: "yakamon", label: "Yakamon", icon: "image" },
 ];
 
 export const viewLabel = (v: View) => (v === "settings" ? "Réglages" : VIEWS.find((m) => m.v === v)?.label ?? "");

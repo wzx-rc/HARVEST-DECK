@@ -4,6 +4,7 @@ import type { Market } from "../core/engine";
 import type { LedgerEntry } from "../core/ledger";
 import type { NftTrade } from "../core/nftActivity";
 import type { TimerGroup } from "../core/timers";
+import type { YakaFile, YakaShot, YakaTab } from "../core/yakamon";
 
 export interface Snapshot { at: number; farmActivity: Record<string, number> }
 
@@ -69,6 +70,12 @@ export interface HarvestBridge {
   /** Corrects a trade's price in FLOWER. */
   editNft(id: string, flower: number): Promise<AppState>;
   removeNft(id: string): Promise<AppState>;
+  /** Yakamon screenshots filed by day on this computer. */
+  yakaList(): Promise<YakaShot[]>;
+  yakaAdd(tab: YakaTab, files: YakaFile[]): Promise<YakaShot[]>;
+  yakaRemove(id: string): Promise<YakaShot[]>;
+  /** Opens a tab's folder, or one day's folder, in the file explorer. */
+  yakaOpen(tab: YakaTab, day?: string): Promise<string>;
   /** Writes a renderer error to the crash journal. */
   log(level: "warn" | "error", where: string, message: string): void;
   /** Opens the folder that holds the crash journal. */
