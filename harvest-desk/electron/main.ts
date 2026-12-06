@@ -468,7 +468,7 @@ app.whenReady().then(() => {
   });
   ipcMain.handle("yakamon:list", () => yakaList());
   ipcMain.handle("yakamon:data", () => {
-    try { return parseYakaData(JSON.parse(readFileSync(join(yakaDir(), "data.json"), "utf8"))); } catch { return {}; }
+    try { return parseYakaData(JSON.parse(readFileSync(join(yakaDir(), "data.json"), "utf8").replace(/^\uFEFF/, ""))); } catch { return {}; }
   });
   ipcMain.handle("yakamon:add", (_e, tab: YakaTab, files: YakaFile[]) => yakaAdd(tab, files));
   ipcMain.handle("yakamon:remove", (_e, id: string) => {
