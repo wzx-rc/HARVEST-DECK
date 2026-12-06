@@ -24,3 +24,31 @@ describe("yakamon", () => {
     expect(g[0].shots.map((x) => x.at)).toEqual([3, 9]);
   });
 });
+
+import { dayChange, parseYakaData, yakaCards, yakaSeries } from "../src/core/yakamon";
+
+describe("yakamon data", () => {
+  const data = parseYakaData({
+    trading: [
+      { day: "2026-12-05", time: "05:35:59", values: [
+        { label: "Prix", value: 0.12, unit: "FLOWER", item: "Lumber" }, { label: "Annonces", value: 75, item: "Lumber" }] },
+      { day: "2026-12-05", time: "06:02:06", values: [{ label: "Solde", value: 3632.41, unit: "FLOWER" }] },
+      { day: "2026-12-06", time: "08:00:00", values: [{ label: "Prix", value: 0.15, unit: "FLOWER", item: "Lumber" }, { label: "oops", value: "x" }] },
+      { day: "bad", values: [] },
+    ],
+    gain: "nope",
+  });
+  it("reads what it can", () => {
+    expect(data.trading).toHaveLength(3);
+    expect(data.gain).toBeUndefined();
+  });
+  it("makes one tile per item with its price first", () => {
+    const cards = yakaCards(yakaSeries(data.trading!));
+    const lumber = cards.find((c) => c.name === "Lumber")!;
+    expect(lumber.main.label).toBe("Prix");
+    expect(lumber.main.points.map((p) => p.value)).toEqual([0.12, 0.15]);
+    expect(lumber.extra.map((s) => s.label)).toEqual(["Annonces"]);
+    expect(dayChange(lumber.main)).toBeCloseTo(25);
+    expect(cards.find((c) => c.name === "Solde")!.main.unit).toBe("FLOWER");
+  });
+});

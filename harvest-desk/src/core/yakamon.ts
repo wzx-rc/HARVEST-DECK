@@ -72,3 +72,70 @@ export function dayLabel(day: string, now = Date.now()): string {
   const today = dayKey(now), yest = dayKey(now - 86_400_000);
   return day === today ? `Aujourd'hui, ${s}` : day === yest ? `Hier, ${s}` : s.charAt(0).toUpperCase() + s.slice(1);
 }
+
+/**
+ * Values read from the screenshots (data.json next to them, written when Claude reads the pictures).
+ * Prices and balances are in FLOWER. Labels used: "Prix", "Annonces", "Solde".
+ */
+export interface YakaValue { label: string; value: number; unit?: string; item?: string }
+export interface YakaEntry { day: string; file?: string; time?: string; screen?: string; values: YakaValue[] }
+export type YakaData = Partial<Record<YakaTab, YakaEntry[]>>;
+
+export interface YakaPoint { day: string; time: string; value: number }
+export interface YakaSeries { item?: string; label: string; unit: string; points: YakaPoint[] }
+/** One tile: an item with its price first and its other numbers, or one value on its own (a balance). */
+export interface YakaCard { name: string; main: YakaSeries; extra: YakaSeries[] }
+
+const isFlower = (u?: string) => /flower/i.test(u ?? "");
+
+/** Keeps the readable part of whatever was written, so a hand-edited file never breaks the tab. */
+export function parseYakaData(raw: unknown): YakaData {
+  const out: YakaData = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const { k } of YAKA_TABS) {
+    const list = (raw as Record<string, unknown>)[k];
+    if (!Array.isArray(list)) continue;
+    out[k] = list.filter((e) => e && isDayKey(String(e.day)) && Array.isArray(e.values)).map((e) => ({
+      day: String(e.day), file: e.file, time: typeof e.time === "string" ? e.time : "", screen: e.screen,
+      values: e.values.filter((v: YakaValue) => v && typeof v.label === "string" && Number.isFinite(Number(v.value)))
+        .map((v: YakaValue) => ({ label: v.label, value: Number(v.value), unit: v.unit ?? "", ...(v.item ? { item: String(v.item) } : {}) })),
+    }));
+  }
+  return out;
+}
+
+/** One series per item and label, one point per day (the last reading of that day). */
+export function yakaSeries(entries: YakaEntry[]): YakaSeries[] {
+  const m = new Map<string, YakaSeries>();
+  const sorted = [...entries].sort((a, b) => (a.day + (a.time ?? "")).localeCompare(b.day + (b.time ?? "")));
+  for (const e of sorted) for (const v of e.values) {
+    const key = `${v.item ?? ""}|${v.label}`;
+    const s = m.get(key) ?? { ...(v.item ? { item: v.item } : {}), label: v.label, unit: isFlower(v.unit) ? "FLOWER" : "", points: [] };
+    const p = { day: e.day, time: e.time ?? "", value: v.value };
+    const last = s.points[s.points.length - 1];
+    if (last?.day === e.day) s.points[s.points.length - 1] = p; else s.points.push(p);
+    m.set(key, s);
+  }
+  return [...m.values()];
+}
+
+export function yakaCards(series: YakaSeries[]): YakaCard[] {
+  const cards: YakaCard[] = [];
+  const byItem = new Map<string, YakaSeries[]>();
+  for (const s of series) {
+    if (s.item) byItem.set(s.item, [...(byItem.get(s.item) ?? []), s]);
+    else cards.push({ name: s.label, main: s, extra: [] });
+  }
+  for (const [item, l] of byItem) {
+    const main = l.find((s) => s.unit === "FLOWER") ?? l[0];
+    cards.push({ name: item, main, extra: l.filter((s) => s !== main) });
+  }
+  return cards;
+}
+
+/** Change from the day before, in %, or undefined with a single day. */
+export function dayChange(s: YakaSeries): number | undefined {
+  const n = s.points.length;
+  if (n < 2 || !s.points[n - 2].value) return undefined;
+  return (s.points[n - 1].value / s.points[n - 2].value - 1) * 100;
+}

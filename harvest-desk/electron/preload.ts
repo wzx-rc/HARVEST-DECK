@@ -19,6 +19,7 @@ const bridge: HarvestBridge = {
   editNft: (id, flower) => ipcRenderer.invoke("nft:edit", id, flower),
   removeNft: (id) => ipcRenderer.invoke("nft:remove", id),
   yakaList: () => ipcRenderer.invoke("yakamon:list"),
+  yakaData: () => ipcRenderer.invoke("yakamon:data"),
   yakaAdd: (tab, files) => ipcRenderer.invoke("yakamon:add", tab, files),
   yakaRemove: (id) => ipcRenderer.invoke("yakamon:remove", id),
   yakaOpen: (tab, day) => ipcRenderer.invoke("yakamon:open", tab, day),

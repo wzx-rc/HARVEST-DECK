@@ -2,7 +2,7 @@ import { app, BrowserWindow, ipcMain, nativeTheme, net, Notification, protocol, 
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { dayKey, fileNameFor, isDayKey, isImageName, isYakaTab, safeId, YAKA_TABS, type YakaFile, type YakaShot, type YakaTab } from "../src/core/yakamon";
+import { dayKey, fileNameFor, isDayKey, isImageName, isYakaTab, parseYakaData, safeId, YAKA_TABS, type YakaFile, type YakaShot, type YakaTab } from "../src/core/yakamon";
 import type { Market } from "../src/core/engine";
 import type { Farm, Order } from "../src/core/farm";
 import { type FarmMeta, ledgerFromMetas, metaOf, restBetween, thinMetas } from "../src/core/ledger";
@@ -467,6 +467,9 @@ app.whenReady().then(() => {
     return publish({ nft: nftList() });
   });
   ipcMain.handle("yakamon:list", () => yakaList());
+  ipcMain.handle("yakamon:data", () => {
+    try { return parseYakaData(JSON.parse(readFileSync(join(yakaDir(), "data.json"), "utf8"))); } catch { return {}; }
+  });
   ipcMain.handle("yakamon:add", (_e, tab: YakaTab, files: YakaFile[]) => yakaAdd(tab, files));
   ipcMain.handle("yakamon:remove", (_e, id: string) => {
     if (safeId(id) && existsSync(join(yakaDir(), id))) unlinkSync(join(yakaDir(), id));
