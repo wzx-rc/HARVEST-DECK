@@ -65,3 +65,21 @@ export function priceSeries(data: YakaData | null | undefined): PriceSeries[] {
   }
   return [...m.entries()].map(([item, d]) => ({ item, points: [...d.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([day, value]) => ({ day, value })) }));
 }
+
+/** "YYYY-MM-DD" moved by n calendar days. */
+export function addDays(day: string, n: number): string {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
+
+/**
+ * The balance over the last `range` days ending on `today`: every calendar day of the window (for the axis),
+ * the days with a balance read, and the change from the first to the last of them (null under two).
+ */
+export function balanceWindow(gains: GainDay[], range: number, today: string) {
+  const start = addDays(today, -(range - 1));
+  const days = Array.from({ length: range }, (_, i) => addDays(start, i));
+  const points = gains.filter((g): g is GainDay & { balance: number } => g.balance !== null && g.day >= start && g.day <= today);
+  const change = points.length > 1 ? points[points.length - 1].balance - points[0].balance : null;
+  return { days, points, change };
+}

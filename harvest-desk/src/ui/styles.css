@@ -688,3 +688,6 @@ html.widget-mode #root{height:100%}
 .yk-table td{padding:8px 10px;border-bottom:1px solid var(--line)}
 .yk-table tr:last-child td{border-bottom:0}
 .yk-table th:not(:first-child),.yk-table td:not(:first-child){text-align:right}
+
+.yk-card-head{display:flex;align-items:center;gap:12px}
+.yk-card-head .seg{margin-top:0}

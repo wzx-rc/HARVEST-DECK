@@ -30,3 +30,24 @@ describe("yakamon data", () => {
     expect(priceSeries({ trading: [{ day: "x", values: [] }] as never })).toEqual([]);
   });
 });
+
+import { addDays, balanceWindow } from "../src/core/yakamon-data";
+
+describe("balance window", () => {
+  const g = (day: string, balance: number | null) => ({ day, balance, gain: null, total: 0 });
+  it("counts calendar days across months", () => {
+    expect(addDays("2026-12-07", -6)).toBe("2026-12-01");
+    expect(addDays("2026-12-01", -1)).toBe("2026-11-30");
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+  });
+  it("keeps the days of the window and the change over it", () => {
+    const w = balanceWindow([g("2026-11-20", 3000), g("2026-12-05", 3632.41), g("2026-12-06", null), g("2026-12-07", 3669.66)], 7, "2026-12-07");
+    expect(w.days).toHaveLength(7);
+    expect(w.days[0]).toBe("2026-12-01");
+    expect(w.points.map((p) => p.day)).toEqual(["2026-12-05", "2026-12-07"]);
+    expect(w.change).toBeCloseTo(37.25);
+    const m = balanceWindow([g("2026-11-20", 3000), g("2026-12-07", 3669.66)], 30, "2026-12-07");
+    expect(m.change).toBeCloseTo(669.66);
+    expect(balanceWindow([g("2026-12-07", 1)], 7, "2026-12-07").change).toBeNull();
+  });
+});

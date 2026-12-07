@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { dayLabel } from "../../core/yakamon";
 import { dailyGains, priceSeries, type PriceSeries, type YakaData } from "../../core/yakamon-data";
 import { fmt, signed } from "../format";
+import { YakaBalanceChart } from "./YakaBalanceChart";
 
 const W = 760, H = 260, L = 56, RP = 90, T = 16, B = 30;
 const COLORS: Record<string, string> = { Lumber: "var(--wood)", "Iron Ore": "var(--ore)", "Clay Bricks": "var(--fruit)" };
@@ -50,6 +51,8 @@ export function YakaOverview({ data, onReload }: { data: YakaData | undefined; o
           <div className="d dim">{gains.length ? `depuis le ${dayLabel(gains[0].day).replace(/^(Aujourd'hui|Hier), /, "")}` : ""}</div>
         </div>
       </div>
+
+      <YakaBalanceChart gains={gains} />
 
       <section className="card" aria-labelledby="h-yk-gains">
         <h2 id="h-yk-gains">Gains quotidiens</h2>
