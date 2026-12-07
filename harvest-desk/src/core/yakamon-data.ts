@@ -65,3 +65,20 @@ export function priceSeries(data: YakaData | null | undefined): PriceSeries[] {
   }
   return [...m.entries()].map(([item, d]) => ({ item, points: [...d.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([day, value]) => ({ day, value })) }));
 }
+
+/** Calendar days ending on `end` ("YYYY-MM-DD"), oldest first. */
+export function lastDays(end: string, n: number): string[] {
+  const [y, m, d] = end.split("-").map(Number);
+  return Array.from({ length: n }, (_, i) => {
+    const t = new Date(y, m - 1, d - (n - 1 - i));
+    return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+  });
+}
+
+/** The balance over the last `n` days up to `end`: the window's days and the readings inside it. */
+export function balanceWindow(gains: GainDay[], n: number, end: string) {
+  const days = lastDays(end, n);
+  const points = gains.filter((g) => g.balance !== null && g.day >= days[0] && g.day <= end).map((g) => ({ day: g.day, value: g.balance! }));
+  const change = points.length > 1 ? points[points.length - 1].value - points[0].value : null;
+  return { days, points, change };
+}

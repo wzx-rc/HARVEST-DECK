@@ -22,6 +22,8 @@ const DEMO: YakaData = {
       { item: "Iron Ore", label: "Prix", value: 0.335, unit: "FLOWER" }, { item: "Iron Ore", label: "Annonces", value: 85 },
       { item: "Clay Bricks", label: "Prix", value: 0.5, unit: "FLOWER" }, { item: "Clay Bricks", label: "Annonces", value: 46 }] },
     { day: "2026-12-05", time: "06:02:06", values: [{ label: "Solde", value: 3632.41, unit: "FLOWER" }] },
+    { day: "2026-12-06", time: "11:09:03", values: [{ label: "Solde", value: 3632.41, unit: "FLOWER" }] },
+    { day: "2026-12-07", time: "05:34:05", values: [{ label: "Solde", value: 3669.66, unit: "FLOWER" }] },
   ],
 };
 

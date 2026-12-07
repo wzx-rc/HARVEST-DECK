@@ -1,7 +1,8 @@
 import { useMemo } from "react";
-import { dayLabel } from "../../core/yakamon";
-import { dailyGains, priceSeries, type PriceSeries, type YakaData } from "../../core/yakamon-data";
+import { dayKey, dayLabel } from "../../core/yakamon";
+import { balanceWindow, dailyGains, priceSeries, type GainDay, type PriceSeries, type YakaData } from "../../core/yakamon-data";
 import { fmt, signed } from "../format";
+import { usePersisted } from "../usePersisted";
 
 const W = 760, H = 260, L = 56, RP = 90, T = 16, B = 30;
 const COLORS: Record<string, string> = { Lumber: "var(--wood)", "Iron Ore": "var(--ore)", "Clay Bricks": "var(--fruit)" };
@@ -50,6 +51,8 @@ export function YakaOverview({ data, onReload }: { data: YakaData | undefined; o
           <div className="d dim">{gains.length ? `depuis le ${dayLabel(gains[0].day).replace(/^(Aujourd'hui|Hier), /, "")}` : ""}</div>
         </div>
       </div>
+
+      <BalanceChart gains={gains} />
 
       <section className="card" aria-labelledby="h-yk-gains">
         <h2 id="h-yk-gains">Gains quotidiens</h2>
@@ -142,4 +145,63 @@ function niceStep(span: number) {
   const raw = span / 5;
   const p = 10 ** Math.floor(Math.log10(raw));
   return [1, 2, 2.5, 5, 10].map((k) => k * p).find((s) => s >= raw) ?? 10 * p;
+}
+
+const PERIODS = [{ n: 7, label: "7 jours" }, { n: 30, label: "30 jours" }] as const;
+
+/** The FLOWER balance day after day over the last 7 or 30 days, ending today. */
+function BalanceChart({ gains }: { gains: GainDay[] }) {
+  const [n, setN] = usePersisted<number>("yakamon.balanceDays", 7);
+  const today = dayKey(Date.now());
+  const lastDay = gains.at(-1)?.day ?? today;
+  const { days, points, change } = useMemo(() => balanceWindow(gains, n, lastDay > today ? lastDay : today), [gains, n, lastDay, today]);
+  const vs = points.map((p) => p.value);
+  const lo0 = vs.length ? Math.min(...vs) : 0, hi0 = vs.length ? Math.max(...vs) : 1;
+  const pad = Math.max((hi0 - lo0) * 0.15, hi0 * 0.005, 1);
+  const step = niceStep(hi0 + pad - (lo0 - pad));
+  const lo = Math.floor((lo0 - pad) / step) * step, hi = Math.ceil((hi0 + pad) / step) * step;
+  const x = (day: string) => L + (days.indexOf(day) / Math.max(1, days.length - 1)) * (W - L - RP);
+  const y = (v: number) => T + ((hi - v) / (hi - lo || 1)) * (H - T - B);
+  const ticks: number[] = [];
+  for (let v = lo; v <= hi + 1e-9; v += step) ticks.push(+v.toFixed(6));
+  const every = n > 7 ? 5 : 1;
+  const pts = points.map((p) => [x(p.day), y(p.value)] as const);
+  const path = pts.map(([a, b], i) => `${i ? "L" : "M"}${a.toFixed(1)},${b.toFixed(1)}`).join("");
+  const end = pts.at(-1);
+
+  return (
+    <section className="card" aria-labelledby="h-yk-balance">
+      <div className="top2">
+        <h2 id="h-yk-balance">Solde FL</h2>
+        <div className="seg" role="group" aria-label="Période">
+          {PERIODS.map((p) => <button key={p.n} className="btn" aria-pressed={n === p.n} onClick={() => setN(p.n)}>{p.label}</button>)}
+        </div>
+        {change !== null ? <span className={`small ${sign(change)}`}>{signed(change)} FL sur la période</span> : null}
+      </div>
+      {!points.length ? <p className="hint">Aucun solde relevé sur cette période.</p> : (
+        <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img"
+          aria-label={`Solde FL sur ${n} jours : ${points.map((p) => `${short(p.day)} ${fl(p.value)}`).join(", ")}`}>
+          {ticks.map((v) => (
+            <g key={v}>
+              <line x1={L} x2={W - RP} y1={y(v)} y2={y(v)} stroke="var(--line)" strokeWidth="1" />
+              <text x={L - 8} y={y(v) + 3} textAnchor="end">{fmt(v, step < 1 ? 1 : 0)}</text>
+            </g>
+          ))}
+          {days.map((d, i) => (i % every === 0 || i === days.length - 1 ? <text key={d} x={x(d)} y={H - 10} textAnchor="middle">{short(d)}</text> : null))}
+          {pts.length > 1 ? (
+            <>
+              <path d={`${path}L${pts.at(-1)![0].toFixed(1)},${(H - B).toFixed(1)}L${pts[0][0].toFixed(1)},${(H - B).toFixed(1)}Z`} fill="var(--gold)" opacity=".12" />
+              <path d={path} fill="none" stroke="var(--gold)" strokeWidth="2" strokeLinejoin="round" />
+            </>
+          ) : null}
+          {points.map((p, i) => (
+            <circle key={p.day} cx={pts[i][0]} cy={pts[i][1]} r={i === pts.length - 1 ? 4.5 : 3} fill="var(--gold)">
+              <title>{`${dayLabel(p.day)} : ${fl(p.value)} FL`}</title>
+            </circle>
+          ))}
+          {end ? <text x={end[0] + 9} y={end[1] + 4} style={{ fill: "var(--gold)", fontWeight: 600, fontSize: 11 }}>{fl(points.at(-1)!.value)}</text> : null}
+        </svg>
+      )}
+    </section>
+  );
 }

@@ -30,3 +30,19 @@ describe("yakamon data", () => {
     expect(priceSeries({ trading: [{ day: "x", values: [] }] as never })).toEqual([]);
   });
 });
+
+import { balanceWindow, lastDays } from "../src/core/yakamon-data";
+
+describe("yakamon balance window", () => {
+  it("counts calendar days across months", () => {
+    expect(lastDays("2026-12-02", 3)).toEqual(["2026-11-30", "2026-12-01", "2026-12-02"]);
+  });
+  it("keeps the readings inside the window and the change over it", () => {
+    const d: YakaData = { trading: [solde("2026-11-20", 3000), solde("2026-12-05", 3632.41), solde("2026-12-06", 3632.41), solde("2026-12-07", 3669.66)] };
+    const w7 = balanceWindow(dailyGains(d), 7, "2026-12-07");
+    expect(w7.days).toHaveLength(7);
+    expect(w7.points.map((p) => p.day)).toEqual(["2026-12-05", "2026-12-06", "2026-12-07"]);
+    expect(w7.change).toBeCloseTo(37.25);
+    expect(balanceWindow(dailyGains(d), 30, "2026-12-07").change).toBeCloseTo(669.66);
+  });
+});
