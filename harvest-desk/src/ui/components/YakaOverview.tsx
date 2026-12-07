@@ -3,6 +3,7 @@ import { dayKey, dayLabel } from "../../core/yakamon";
 import { balanceWindow, dailyGains, priceSeries, type GainDay, type PriceSeries, type YakaData } from "../../core/yakamon-data";
 import { fmt, signed } from "../format";
 import { usePersisted } from "../usePersisted";
+import { YakaDashboard } from "./YakaDashboard";
 
 const W = 760, H = 260, L = 56, RP = 90, T = 16, B = 30;
 const COLORS: Record<string, string> = { Lumber: "var(--wood)", "Iron Ore": "var(--ore)", "Clay Bricks": "var(--fruit)" };
@@ -17,7 +18,7 @@ const sign = (v: number) => (v > 0.0005 ? "pos" : v < -0.0005 ? "neg" : "");
  * Yakamon overview tab: the FLOWER balance day after day with what each day brought,
  * and the price of each resource as a line with one point a day. Reads yakamon/data.json.
  */
-export function YakaOverview({ data, onReload }: { data: YakaData | undefined; onReload: () => void }) {
+export function YakaOverview({ part, data, onReload }: { part: "prices" | "gains"; data: YakaData | undefined; onReload: () => void }) {
   const load = onReload;
 
   const gains = useMemo(() => dailyGains(data), [data]);
@@ -26,13 +27,26 @@ export function YakaOverview({ data, onReload }: { data: YakaData | undefined; o
   const lastBalance = [...gains].reverse().find((g) => g.balance !== null)?.balance ?? null;
 
   if (data === undefined) return null;
+  const head = (text: string) => (
+    <div className="top2">
+      <span className="dim small">{text}</span>
+      <button className="btn yk-btn" onClick={load}>Relire les données</button>
+    </div>
+  );
+
+  if (part === "prices") {
+    return (
+      <>
+        {head("Prix plancher relevés sur tes captures, en FLOWER par unité.")}
+        <YakaDashboard entries={[...(data?.trading ?? []), ...(data?.gain ?? [])]} itemsOnly />
+        <PriceChart series={prices} />
+      </>
+    );
+  }
 
   return (
     <>
-      <div className="top2">
-        <span className="dim small">Chiffres relevés sur tes captures (data.json). Le gain d'un jour, c'est l'écart de solde avec le jour d'avant.</span>
-        <button className="btn yk-btn" onClick={load}>Relire les données</button>
-      </div>
+      {head("Solde relevé sur tes captures. Le gain d'un jour, c'est l'écart de solde avec le jour d'avant.")}
 
       <div className="kpis">
         <div className="kpi">
@@ -72,8 +86,6 @@ export function YakaOverview({ data, onReload }: { data: YakaData | undefined; o
           </table>
         )}
       </section>
-
-      <PriceChart series={prices} />
     </>
   );
 }

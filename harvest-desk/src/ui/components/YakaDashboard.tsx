@@ -22,9 +22,9 @@ function Spark({ s }: { s: YakaSeries }) {
 }
 
 /** Tiles from the values read on the screenshots: last value, change since the day before, and the curve over the days. */
-export function YakaDashboard({ entries }: { entries: YakaEntry[] }) {
+export function YakaDashboard({ entries, itemsOnly = false }: { entries: YakaEntry[]; itemsOnly?: boolean }) {
   const series = useMemo(() => yakaSeries(entries), [entries]);
-  const cards = useMemo(() => yakaCards(series), [series]);
+  const cards = useMemo(() => yakaCards(series).filter((c) => !itemsOnly || c.main.item), [series, itemsOnly]);
   const days = [...new Set(entries.map((e) => e.day))].sort();
   if (!cards.length) return null;
   const last = [...entries].sort((a, b) => (a.day + a.time).localeCompare(b.day + b.time)).pop()!;
