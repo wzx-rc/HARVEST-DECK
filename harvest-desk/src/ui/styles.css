@@ -688,3 +688,8 @@ html.widget-mode #root{height:100%}
 .yk-table td{padding:8px 10px;border-bottom:1px solid var(--line)}
 .yk-table tr:last-child td{border-bottom:0}
 .yk-table th:not(:first-child),.yk-table td:not(:first-child){text-align:right}
+.chart .yk-tip-title{fill:var(--text);font-size:11.5px;font-weight:600}
+.chart .yk-tip-line{fill:var(--text);font-size:11.5px;font-variant-numeric:tabular-nums}
+.chart .yk-tip-line.pos{fill:#7cc36a}
+.chart .yk-tip-line.neg{fill:#e07a6a}
+.chart .yk-tip-line.dim{fill:var(--dim)}
