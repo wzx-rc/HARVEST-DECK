@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { dayKey, dayLabel } from "../../core/yakamon";
 import { balanceWindow, dailyGains, priceSeries, type GainDay, type PriceSeries, type YakaData } from "../../core/yakamon-data";
 import { fmt, signed } from "../format";
@@ -101,6 +101,15 @@ function PriceChart({ series }: { series: PriceSeries[] }) {
   const ticks: number[] = [];
   for (let v = 0; v <= yMax + 1e-9; v += step) ticks.push(+v.toFixed(6));
   const every = Math.max(1, Math.ceil(days.length / 10));
+  const [hover, setHover] = useState<number | null>(null);
+  const hd = hover !== null ? days[hover] : null;
+  const tipLines: TipLine[] = hd ? series.flatMap((s, si) => {
+    const i = s.points.findIndex((p) => p.day === hd);
+    if (i < 0) return [];
+    const prev = s.points[i - 1];
+    const pct = prev?.value ? ((s.points[i].value - prev.value) / prev.value) * 100 : null;
+    return [{ text: `${s.item} : ${fl(s.points[i].value)} FL${pct !== null ? `  ${signed(pct, 1)} %` : ""}`, color: colorOf(s.item, si) }];
+  }) : [];
 
   return (
     <section className="card" aria-labelledby="h-yk-prices">
@@ -125,14 +134,14 @@ function PriceChart({ series }: { series: PriceSeries[] }) {
                 <g key={s.item}>
                   {pts.length > 1 ? <path d={pts.map(([a, b], i) => `${i ? "L" : "M"}${a.toFixed(1)},${b.toFixed(1)}`).join("")} fill="none" stroke={c} strokeWidth="1.75" strokeLinejoin="round" /> : null}
                   {s.points.map((p, i) => (
-                    <circle key={p.day} cx={pts[i][0]} cy={pts[i][1]} r={i === pts.length - 1 ? 4.5 : 3} fill={c}>
-                      <title>{`${s.item}, ${dayLabel(p.day)} : ${fl(p.value)} FLOWER`}</title>
-                    </circle>
+                    <circle key={p.day} cx={pts[i][0]} cy={pts[i][1]} r={p.day === hd ? 5.5 : i === pts.length - 1 ? 4.5 : 3} fill={c} />
                   ))}
                   <text x={end[0] + 9} y={end[1] + 4} style={{ fill: c, fontWeight: 600, fontSize: 11 }}>{fl(s.points.at(-1)!.value)}</text>
                 </g>
               );
             })}
+            {hd ? <Tip x={x(hover!)} title={dayLabel(hd)} lines={tipLines} /> : null}
+            <DayBands xs={days.map((_, i) => x(i))} onDay={setHover} />
           </svg>
           <div className="lg2">
             {series.map((s, si) => {
@@ -180,6 +189,13 @@ function BalanceChart({ gains }: { gains: GainDay[] }) {
   const pts = points.map((p) => [x(p.day), y(p.value)] as const);
   const path = pts.map(([a, b], i) => `${i ? "L" : "M"}${a.toFixed(1)},${b.toFixed(1)}`).join("");
   const end = pts.at(-1);
+  const [hover, setHover] = useState<number | null>(null);
+  const hp = hover !== null ? points[hover] : null;
+  const hg = hp ? gains.find((g) => g.day === hp.day) : undefined;
+  const tipLines: TipLine[] = hp ? [
+    hg?.gain != null ? { text: `Gain du jour : ${signed(hg.gain)} FL`, cls: sign(hg.gain) } : { text: "Gain du jour : premier relevé", cls: "dim" },
+    { text: `Solde : ${fl(hp.value)} FL` },
+  ] : [];
 
   return (
     <section className="card" aria-labelledby="h-yk-balance">
@@ -207,13 +223,43 @@ function BalanceChart({ gains }: { gains: GainDay[] }) {
             </>
           ) : null}
           {points.map((p, i) => (
-            <circle key={p.day} cx={pts[i][0]} cy={pts[i][1]} r={i === pts.length - 1 ? 4.5 : 3} fill="var(--gold)">
-              <title>{`${dayLabel(p.day)} : ${fl(p.value)} FL`}</title>
-            </circle>
+            <circle key={p.day} cx={pts[i][0]} cy={pts[i][1]} r={i === hover ? 5.5 : i === pts.length - 1 ? 4.5 : 3} fill="var(--gold)" />
           ))}
           {end ? <text x={end[0] + 9} y={end[1] + 4} style={{ fill: "var(--gold)", fontWeight: 600, fontSize: 11 }}>{fl(points.at(-1)!.value)}</text> : null}
+          {hp ? <Tip x={pts[hover!][0]} title={dayLabel(hp.day)} lines={tipLines} /> : null}
+          <DayBands xs={pts.map((p) => p[0])} onDay={setHover} />
         </svg>
       )}
     </section>
+  );
+}
+
+interface TipLine { text: string; color?: string; cls?: string }
+
+/** Invisible columns, one per day, that report which day the mouse is over. */
+function DayBands({ xs, onDay }: { xs: number[]; onDay: (i: number | null) => void }) {
+  return (
+    <g onMouseLeave={() => onDay(null)}>
+      {xs.map((cx, i) => {
+        const a = i ? (xs[i - 1] + cx) / 2 : L, b = i < xs.length - 1 ? (cx + xs[i + 1]) / 2 : W - RP;
+        return <rect key={i} x={Math.min(a, cx - 12)} y={T} width={Math.max(b, cx + 12) - Math.min(a, cx - 12)} height={H - T - B} fill="transparent" onMouseEnter={() => onDay(i)} />;
+      })}
+    </g>
+  );
+}
+
+/** A small box next to the hovered day, with a guide line down to the axis. */
+function Tip({ x, title, lines }: { x: number; title: string; lines: TipLine[] }) {
+  const w = 196, lh = 17, h = 26 + lines.length * lh;
+  const left = x + 14 + w > W ? x - 14 - w : x + 14;
+  return (
+    <g className="yk-tip" pointerEvents="none">
+      <line x1={x} x2={x} y1={T} y2={H - B} stroke="var(--dim)" strokeDasharray="3 3" strokeWidth="1" />
+      <rect x={left} y={T} width={w} height={h} rx="8" fill="var(--raise)" stroke="var(--line-strong)" />
+      <text x={left + 12} y={T + 18} className="yk-tip-title">{title}</text>
+      {lines.map((l, i) => (
+        <text key={i} x={left + 12} y={T + 18 + (i + 1) * lh} className={`yk-tip-line ${l.cls ?? ""}`} style={l.color ? { fill: l.color } : undefined}>{l.text}</text>
+      ))}
+    </g>
   );
 }
