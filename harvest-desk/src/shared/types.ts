@@ -72,6 +72,8 @@ export interface HarvestBridge {
   removeNft(id: string): Promise<AppState>;
   /** Yakamon screenshots filed by day on this computer. */
   yakaList(): Promise<YakaShot[]>;
+  /** $ per FLOWER saved with each reading of the farm, oldest first. */
+  flowerHistory(): Promise<{ at: number; usd: number }[]>;
   /** Values read from the screenshots (yakamon/data.json). */
   yakaData(): Promise<YakaData>;
   yakaAdd(tab: YakaTab, files: YakaFile[]): Promise<YakaShot[]>;
