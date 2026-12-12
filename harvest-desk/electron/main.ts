@@ -467,6 +467,7 @@ app.whenReady().then(() => {
     return publish({ nft: nftList() });
   });
   ipcMain.handle("yakamon:list", () => yakaList());
+  ipcMain.handle("flower:history", () => metas.filter((m) => m.usd > 0).map((m) => ({ at: m.at, usd: m.usd })));
   ipcMain.handle("yakamon:data", () => {
     try { return parseYakaData(JSON.parse(readFileSync(join(yakaDir(), "data.json"), "utf8").replace(/^\uFEFF/, ""))); } catch { return {}; }
   });

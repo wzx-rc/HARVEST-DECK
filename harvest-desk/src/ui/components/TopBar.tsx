@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "../icons";
 import { fmt } from "../format";
+import { FlowerChart } from "./FlowerChart";
 
 interface Props { username?: string; farmId?: number; flowerUsd?: number; demo: boolean; busy: boolean; fetchedAt?: string; onRefresh?: () => void }
 
@@ -15,6 +16,7 @@ function ago(iso?: string) {
 
 export function TopBar({ title, username, farmId, flowerUsd, demo, busy, fetchedAt, onRefresh }: Props & { title?: string }) {
   const [, tick] = useState(0);
+  const [chart, setChart] = useState(false);
   useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 60_000); return () => clearInterval(t); }, []);
   return (
     <div className="top">
@@ -24,7 +26,12 @@ export function TopBar({ title, username, farmId, flowerUsd, demo, busy, fetched
       </div>
       {demo ? <span className="demo">Données d'exemple</span> : null}
       <span className="spacer" />
-      {flowerUsd ? <span className="ticker"><Icon name="flower" size={16} />1 FLOWER = {fmt(flowerUsd, 3)} $</span> : null}
+      {flowerUsd ? (
+        <button className="ticker ticker-btn" onClick={() => setChart(true)} title="Voir le cours du FLOWER">
+          <Icon name="flower" size={16} />1 FLOWER = {fmt(flowerUsd, 3)} $<Icon name="trend" size={14} />
+        </button>
+      ) : null}
+      {chart ? <FlowerChart today={flowerUsd} onClose={() => setChart(false)} /> : null}
       {onRefresh ? (
         <span className="update">
           <button className="btn primary big" aria-busy={busy} disabled={busy} onClick={onRefresh}
