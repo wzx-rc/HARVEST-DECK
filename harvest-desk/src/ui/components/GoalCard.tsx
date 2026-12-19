@@ -1,11 +1,12 @@
 import { useMemo } from "react";
 import { dailyRates } from "../../core/engine";
-import { riceGoal } from "../../core/combo";
+import { riceGoal, type RiceGoal } from "../../core/combo";
 import type { AppState } from "../../shared/types";
 import { ItemImage } from "../ItemImage";
 import { MONTH, nf, usd } from "../format";
 
 const dec = (v: number) => v.toFixed(1).replace(".", ",");
+const dec2 = (v: number) => v.toFixed(2).replace(".", ",").replace("-", "−");
 
 /**
  * "Objectif": the NFT combo Wzx is saving for (Turbo Sprout + Pharaoh Gnome, greenhouse full
@@ -13,9 +14,16 @@ const dec = (v: number) => v.toFixed(1).replace(".", ",");
  * harvests per day, what to add next, the skill to keep for later and boosts to use now.
  * `compact` is the short note at the top of the Marketplace.
  */
-export function GoalCard({ state, compact = false }: { state: AppState; compact?: boolean }) {
+export interface GoalSim { on: boolean; setOn: (v: boolean) => void; harvests: number; setHarvests: (n: number) => void }
+
+/** The pace step the simulation adds: the one picked, else as soon as ready. */
+export const simStep = (g: RiceGoal, harvests: number) => g.steps.find((s) => Math.abs(s.harvests - harvests) < 1e-6) ?? g.steps[g.steps.length - 1];
+
+export function GoalCard({ state, compact = false, goal, sim }: { state: AppState; compact?: boolean; goal?: RiceGoal; sim?: GoalSim }) {
   const farm = state.farm!, market = state.market!, rate = market.flowerUsd;
-  const g = useMemo(() => riceGoal(farm, dailyRates(state.snapshots).rates, market), [farm, market, state.snapshots]);
+  const own = useMemo(() => (goal ? null : riceGoal(farm, dailyRates(state.snapshots).rates, market)), [goal, farm, market, state.snapshots]);
+  const g = goal ?? own!;
+  const picked = sim ? simStep(g, sim.harvests) : null;
   const month = (perDay: number) => usd(perDay * MONTH * rate);
   const four = g.steps.find((s) => s.harvests === 4);
   const best = g.steps[g.steps.length - 1];
@@ -43,6 +51,12 @@ export function GoalCard({ state, compact = false }: { state: AppState; compact?
       <div className="goal-title">
         <h2 id="h-goal">Objectif : combo full riz</h2>
         <span className="goal-gain large">+{month(best.perDay)}<small>/mois</small></span>
+        {sim ? (
+          <button className="mini-sw" role="switch" aria-checked={sim.on} onClick={() => sim.setOn(!sim.on)}
+            title="Ajoute fictivement le gain du combo aux totaux par jour, mois et an en haut de la page. Choisis le rythme dans la liste ci-dessous.">
+            <span className="sw" aria-hidden="true" />Ajouter au revenu
+          </button>
+        ) : null}
       </div>
       <p className="hint">Turbo Sprout fait pousser la serre 2× plus vite, Pharaoh Gnome ajoute +2 riz par récolte. Tes FL sur la ferme : {nf(g.balance)} FL.</p>
 
@@ -62,12 +76,14 @@ export function GoalCard({ state, compact = false }: { state: AppState; compact?
       </ol>
 
       <div className="goal-steps">
-        <div className="goal-steps-h">Gain du combo selon tes passages à la serre</div>
+        <div className="goal-steps-h">Gain du combo selon tes passages à la serre{sim ? " · clique un rythme pour l'ajouter au revenu" : ""}</div>
         {g.steps.map((s) => (
-          <div key={s.label} className={`goal-step${s === best ? " best" : ""}`}>
+          <div key={s.label} className={`goal-step${s === best ? " best" : ""}${sim ? " pick" : ""}${sim?.on && s === picked ? " on" : ""}`}
+            {...(sim ? { role: "button", tabIndex: 0, "aria-pressed": sim.on && s === picked, onClick: () => { sim.setHarvests(s.harvests); sim.setOn(true); },
+              onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); sim.setHarvests(s.harvests); sim.setOn(true); } } } : {})}>
             <span>{s.label}{s === best ? ` (~${dec(s.harvests)}/jour)` : ""}</span>
             <div className="goal-bar"><span style={{ width: `${Math.max(0, (s.perDay / best.perDay) * 100)}%` }} /></div>
-            <strong>{s.perDay > 0 ? `+${month(s.perDay)}` : "0 $"}</strong>
+            <strong>{s.perDay > 0 ? <>+{month(s.perDay)}<small>/mois</small></> : "0 $"}</strong>
             <span className="dim">{s.perDay > 0 ? `remboursé en ${payback(g.total / s.perDay)}` : "ne rapporte rien"}</span>
           </div>
         ))}
@@ -84,7 +100,7 @@ export function GoalCard({ state, compact = false }: { state: AppState; compact?
                   <span className="goal-n small">{g.items.length + n + 1}</span>
                   <ItemImage name={b.name} fallback={b.wearable ? "nft" : "rice"} size={24} />
                   <span className="goal-what"><strong>{b.name}</strong><span className="dim">{nf(b.price)} FL · remboursé en {payback(b.price / b.perDay)}</span></span>
-                  <strong className="pos">+{month(b.perDay)}</strong>
+                  <strong className="pos">+{month(b.perDay)}<small>/mois</small></strong>
                 </li>
               ))}
             </ul>
@@ -95,22 +111,31 @@ export function GoalCard({ state, compact = false }: { state: AppState; compact?
             <h3>Skill à garder pour après le combo</h3>
             <ul><li>
               <span className="goal-what"><strong>Rice Rocket {g.rocket.from} → 3</strong><span className="dim">{g.rocket.points} points · riz 0,8× plus rapide · seulement en récoltant dès que c'est prêt</span></span>
-              <strong className="pos">+{month(g.rocket.perDay)}</strong>
+              <strong className="pos">+{month(g.rocket.perDay)}<small>/mois</small></strong>
             </li></ul>
             <p className="hint">D'ici là, tes points vont dans Money Tree.</p>
           </div>
         ) : null}
         {g.stock.length ? (
           <div className="goal-box">
-            <h3>À utiliser maintenant, gratuit</h3>
+            <h3>Engrais de serre</h3>
             <ul>
-              {g.stock.map((s) => (
-                <li key={s.name}>
-                  <ItemImage name={s.name} fallback="rice" size={24} />
-                  <span className="goal-what"><strong>{s.qty} {s.name}</strong><span className="dim">{s.effect}</span></span>
-                </li>
-              ))}
+              {g.stock.map((f) => {
+                const net = f.gain - f.cost, ok = net > 0.005;
+                return (
+                  <li key={f.name} className="fert">
+                    <ItemImage name={f.name} fallback="rice" size={24} />
+                    <span className="goal-what">
+                      <strong>{f.qty ? `${f.qty} ${f.name} en stock` : f.name}</strong>
+                      <span className="dim">{f.effect}</span>
+                      <span className="dim">À produire : {f.recipe} ≈ {dec2(f.cost)} FL · rapporte {dec2(f.gain)} FL</span>
+                      <span className={ok ? "pos" : "neg"}>{ok ? `Rentable à produire : +${dec2(net)} FL par pot` : `Pas rentable à produire : ${dec2(net)} FL par pot`}{ok && f.name === "Greenhouse Glow" ? ", si tu replantes dès que c'est prêt" : ""}</span>
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
+            <p className="hint">Un engrais par pot et par récolte. Ceux en stock sont déjà payés : utilise-les.</p>
           </div>
         ) : null}
       </div>

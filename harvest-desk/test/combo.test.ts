@@ -24,8 +24,19 @@ describe("riceGoal", () => {
     expect(g.full).toBeGreaterThan(0);
   });
 
-  it("ranks the add-ons by gain and lists only boosts in stock", () => {
+  it("ranks the add-ons by gain and lists both greenhouse fertilisers", () => {
     for (let i = 1; i < g.bonus.length; i++) expect(g.bonus[i].perDay).toBeLessThanOrEqual(g.bonus[i - 1].perDay);
-    for (const s of g.stock) expect(s.qty).toBeGreaterThan(0);
+    expect(g.stock.map((f) => f.name)).toEqual(["Greenhouse Goodie", "Greenhouse Glow"]);
+  });
+});
+
+describe("greenhouse fertilisers", () => {
+  const g = riceGoal(farm, rates, market);
+  it("prices the cheapest recipe with 15 Salt and values Goodie at 0.2 Rice", () => {
+    const goodie = g.stock.find((f) => f.name === "Greenhouse Goodie")!;
+    const salt = 15 * (market.prices.Salt ?? 0);
+    const cheapest = Math.min(...([["Radish", 10], ["Onion", 10], ["Pepper", 30]] as const).filter(([c]) => market.prices[c]).map(([c, q]) => q * market.prices[c]));
+    expect(goodie.cost).toBeCloseTo(cheapest + salt);
+    expect(goodie.gain).toBeCloseTo(0.2 * (market.prices.Rice ?? 0));
   });
 });

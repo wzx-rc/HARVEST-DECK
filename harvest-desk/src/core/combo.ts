@@ -23,12 +23,26 @@ export interface RiceGoal {
   bonus: { name: string; price: number; perDay: number; wearable: boolean }[];
   /** Rice Rocket ranks to take once the combo is there (null when maxed). */
   rocket: { from: number; points: number; perDay: number } | null;
-  /** Greenhouse boosts already in the inventory, free to use. */
-  stock: { name: string; qty: number; effect: string }[];
+  /** Greenhouse fertilisers: stock, cheapest recipe and what one brings on a rice pot (FLOWER). */
+  stock: Fertiliser[];
+}
+
+export interface Fertiliser {
+  name: string; qty: number; effect: string;
+  /** Cheapest recipe at market prices: pickled crop + 5 Salt, then 1 Refined Salt (10 Salt). */
+  recipe: string; cost: number;
+  /** Gain of one, on one rice harvest. Greenhouse Glow only when replanted as soon as ready. */
+  gain: number;
 }
 
 const ROCKET = [1, 0.9, 0.85, 0.8];
-const STOCK: Record<string, string> = { "Greenhouse Goodie": "+0,2 riz sur un pot", "Greenhouse Glow": "pousse 1,25× plus vite" };
+/** Startable fermentation recipes (GREENHOUSE_FERMENTATION_STARTABLE_IDS, spiceRack.ts): crops per pickled jar. */
+const FERTILISERS: Record<string, { effect: string; crops: Record<string, number> }> = {
+  "Greenhouse Goodie": { effect: "+0,2 riz sur une récolte", crops: { Radish: 10, Onion: 10, Pepper: 30 } },
+  "Greenhouse Glow": { effect: "pousse 1,25× plus vite sur une récolte", crops: { Tomato: 15, Zucchini: 75, Broccoli: 20 } },
+};
+/** 5 Salt to pickle, 10 Salt for the Refined Salt. */
+const SALT_PER_FERTILISER = 15;
 
 const POTS_DEFAULT = 4;
 
@@ -65,7 +79,19 @@ export function riceGoal(farm: Farm, rates: Rates, market: Market): RiceGoal {
   const rank = Math.min(view.skill("Rice Rocket"), 3);
   const riceNet = withGnome.categories.greenhouse.lines.find((l) => l.key === "Rice")?.net ?? 0;
   const rocket = rank < 3 ? { from: rank, points: (3 - rank) * 2, perDay: 2 * riceNet * (ROCKET[rank] / ROCKET[3] - 1) } : null;
-  const stock = Object.entries(STOCK).map(([name, effect]) => ({ name, effect, qty: Math.floor(Number(farm.inventory?.[name] ?? 0)) })).filter((s) => s.qty > 0);
+  // One fertiliser per rice harvest: Goodie adds 0.2 Rice; Glow cuts the grow by a fifth, so a fifth more harvests.
+  const rice = market.prices["Rice"] ?? 0;
+  const perHarvest = (rates["Rice Harvested"] ?? 0) > 0 ? (base > 0 ? (new Engine(farm, rates, market).report().categories.greenhouse.lines.find((l) => l.key === "Rice")?.net ?? 0) / rates["Rice Harvested"] : 0) : 0;
+  const salt = (market.prices["Salt"] ?? 0) * SALT_PER_FERTILISER;
+  const stock: Fertiliser[] = Object.entries(FERTILISERS).map(([name, f]) => {
+    const [crop, qty] = Object.entries(f.crops).filter(([c]) => market.prices[c]).sort((a, b) => a[1] * market.prices[a[0]] - b[1] * market.prices[b[0]])[0] ?? ["", 0];
+    return {
+      name, effect: f.effect, qty: Math.floor(Number(farm.inventory?.[name] ?? 0)),
+      recipe: crop ? `${qty} ${crop} + ${SALT_PER_FERTILISER} Salt` : "",
+      cost: crop ? qty * market.prices[crop] + salt : 0,
+      gain: name === "Greenhouse Goodie" ? 0.2 * rice : 0.2 * perHarvest,
+    };
+  });
   return {
     items, total: items.filter((i) => !i.owned).reduce((a, i) => a + i.price, 0),
     balance: Number(farm.balance ?? 0), now, max, steps, full, bonus, rocket, stock,
