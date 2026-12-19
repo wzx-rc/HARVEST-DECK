@@ -41,3 +41,23 @@ describe("pops per day from the readings", () => {
     expect(d[0].coins).toBe(200);
   });
 });
+
+import { pastRanks, snapRank } from "../src/core/moneyTree";
+
+describe("rank history", () => {
+  it("uses the rank recorded in a snapshot, else the known history, else today's", () => {
+    expect(snapRank({ at: Date.parse("2026-12-01T00:00:00Z") }, 3)).toBe(1);
+    expect(snapRank({ at: Date.parse("2026-12-19T18:00:00Z") }, 3)).toBe(2);
+    expect(snapRank({ at: Date.parse("2026-12-20T00:00:00Z") }, 3)).toBe(3);
+    expect(snapRank({ at: Date.parse("2026-12-01T00:00:00Z"), mt: 2 }, 3)).toBe(2);
+  });
+  it("gives each past chop the rank of the last reading before it", () => {
+    const snaps = [
+      { at: 1, mt: 1, farmActivity: { "Basic Tree Chopped": 100 } },
+      { at: 2, mt: 3, farmActivity: { "Basic Tree Chopped": 200 } },
+    ];
+    const r = pastRanks(snaps, 3);
+    expect(r("Basic Tree", 150)).toBe(1);
+    expect(r("Basic Tree", 250)).toBe(3);
+  });
+});

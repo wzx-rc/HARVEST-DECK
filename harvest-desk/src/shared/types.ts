@@ -6,7 +6,8 @@ import type { NftTrade } from "../core/nftActivity";
 import type { TimerGroup } from "../core/timers";
 import type { YakaData, YakaFile, YakaShot, YakaTab } from "../core/yakamon";
 
-export interface Snapshot { at: number; farmActivity: Record<string, number> }
+/** `mt`: Money Tree rank at that reading (recorded since 19/12/2026). */
+export interface Snapshot { at: number; mt?: number; farmActivity: Record<string, number> }
 
 export interface AppState {
   /** "demo" when running in a browser with example data. */

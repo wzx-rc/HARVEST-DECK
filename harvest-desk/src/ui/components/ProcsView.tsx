@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import { dailyRates } from "../../core/engine";
-import { dailyPops, forecast, MT_WINDOW, type KindForecast } from "../../core/moneyTree";
-import { usePersisted } from "../usePersisted";
+import { dailyPops, forecast, MT_WINDOW, pastRanks, type KindForecast } from "../../core/moneyTree";
 import { procStats, TREE_FR, treeMults, type ProcEvent } from "../../core/procs";
 import { COINS_PER_FLOWER } from "../../core/gameData";
 import type { AppState } from "../../shared/types";
@@ -129,36 +128,23 @@ const KIND_FR: Record<string, string> = { "Basic Tree": "Arbre", "Ancient Tree":
 
 /**
  * The game's Money Tree draws are fixed: from the chop counters, the real pops of the last 30 days
- * and the next ones are known. Two switches show the same chops at rank 2 or 3.
+ * and the next ones are known, at the rank the farm has.
  */
 function Draws({ state, rank }: { state: AppState; rank: number }) {
   const farm = state.farm as any;
-  const [alt, setAlt] = usePersisted<number>("procs.rank", 0);
-  const shown = alt || rank;
   const rates = useMemo(() => dailyRates(state.snapshots).rates, [state.snapshots]);
   const mults = useMemo(() => treeMults(farm), [farm]);
-  const f = useMemo(() => forecast(state.farmId!, farm.farmActivity ?? {}, rates, mults, shown), [state.farmId, farm, rates, mults, shown]);
-  const base = useMemo(() => (alt && alt !== rank ? forecast(state.farmId!, farm.farmActivity ?? {}, rates, mults, rank) : null), [alt, rank, state.farmId, farm, rates, mults]);
+  const f = useMemo(() => forecast(state.farmId!, farm.farmActivity ?? {}, rates, mults, rank, pastRanks(state.snapshots, rank)), [state.farmId, farm, rates, mults, rank, state.snapshots]);
   const rate = state.market?.flowerUsd ?? 0;
   const sum = (l: KindForecast[], g: (k: KindForecast) => number) => l.reduce((a, k) => a + g(k), 0);
   const day = (coins: number, days: number) => coins / days / COINS_PER_FLOWER;
   const past = sum(f, (k) => k.past.coins), pastExp = sum(f, (k) => k.past.expected);
   const month = sum(f, (k) => k.month.coins), week = sum(f, (k) => k.week.coins);
-  const vsBase = base ? (month - sum(base, (k) => k.month.coins)) / COINS_PER_FLOWER * rate : 0;
   const noChops = sum(f, (k) => k.perDay) === 0;
 
   return (
     <section className="card" aria-labelledby="h-draw">
-      <div className="rev-head">
-        <h2 id="h-draw">Les tirages du jeu {alt ? <small className="dim">si rang {alt}</small> : <small className="dim">rang {rank || 0}</small>}</h2>
-        <div className="seg" role="group" aria-label="Voir un autre rang">
-          {[2, 3].map((r) => (
-            <button key={r} className="mini-sw" role="switch" aria-checked={alt === r} onClick={() => setAlt(alt === r ? 0 : r)} disabled={r === rank}>
-              <span className="sw" aria-hidden="true" />Si rang {r}
-            </button>
-          ))}
-        </div>
-      </div>
+      <h2 id="h-draw">Les tirages du jeu <small className="dim">rang {rank || 0}</small></h2>
       <p className="hint">
         Money Tree n'est pas du hasard : chaque coupe tire un nombre fixe, qui dépend de ta ferme, du type d'arbre et du nombre d'arbres de ce type déjà coupés.
         L'app recalcule donc tes vrais pops passés et prévoit les prochains, à ton rythme de coupe mesuré.
@@ -179,7 +165,7 @@ function Draws({ state, rank }: { state: AppState; rank: number }) {
             <div className="kpi">
               <div className="l">30 prochains jours</div>
               <div className="v gold">{usd((month / COINS_PER_FLOWER) * rate)}<small className="unit dim"> /mois</small></div>
-              <div className="d dim">{sum(f, (k) => k.month.pops)} pops, {nf(month)} coins ({nf(month / COINS_PER_FLOWER)} FL){base ? `, soit ${vsBase >= 0 ? "+" : ""}${usd(vsBase)} par rapport à ton rang ${rank}` : ""}</div>
+              <div className="d dim">{sum(f, (k) => k.month.pops)} pops, {nf(month)} coins ({nf(month / COINS_PER_FLOWER)} FL)</div>
             </div>
           </div>
           <div className="ptree">

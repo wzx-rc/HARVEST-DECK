@@ -155,7 +155,7 @@ function addSnapshot(s: Snapshot) {
 
 /** Stores what one farm reading tells: counters, ledger reading, delivery orders. */
 function record(at: number, farm: Farm & { farmActivity?: Record<string, number> }, market: Market) {
-  const snapshots = addSnapshot({ at, farmActivity: trimActivity(farm.farmActivity ?? {}) });
+  const snapshots = addSnapshot({ at, mt: Number(farm.bumpkin?.skills?.["Money Tree"] ?? 0), farmActivity: trimActivity(farm.farmActivity ?? {}) });
   const meta = metaOf(farm, at, market);
   // NFT trades are read between the latest reading and this one, before thinning merges them.
   const prev = metas.reduce<FarmMeta | undefined>((p, m) => (m.at < at && (!p || m.at > p.at) ? m : p), undefined);
