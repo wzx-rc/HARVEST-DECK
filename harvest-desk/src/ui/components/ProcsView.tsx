@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { dailyRates } from "../../core/engine";
-import { dailyPops, forecast, MT_WINDOW, type KindForecast } from "../../core/moneyTree";
+import { dailyPops, forecast, MT_WINDOW, pastRanks, type KindForecast } from "../../core/moneyTree";
 import { procStats, TREE_FR, treeMults, type ProcEvent } from "../../core/procs";
 import { COINS_PER_FLOWER } from "../../core/gameData";
 import type { AppState } from "../../shared/types";
@@ -134,7 +134,7 @@ function Draws({ state, rank }: { state: AppState; rank: number }) {
   const farm = state.farm as any;
   const rates = useMemo(() => dailyRates(state.snapshots).rates, [state.snapshots]);
   const mults = useMemo(() => treeMults(farm), [farm]);
-  const f = useMemo(() => forecast(state.farmId!, farm.farmActivity ?? {}, rates, mults, rank), [state.farmId, farm, rates, mults, rank]);
+  const f = useMemo(() => forecast(state.farmId!, farm.farmActivity ?? {}, rates, mults, rank, pastRanks(state.snapshots, rank)), [state.farmId, farm, rates, mults, rank, state.snapshots]);
   const rate = state.market?.flowerUsd ?? 0;
   const sum = (l: KindForecast[], g: (k: KindForecast) => number) => l.reduce((a, k) => a + g(k), 0);
   const day = (coins: number, days: number) => coins / days / COINS_PER_FLOWER;
