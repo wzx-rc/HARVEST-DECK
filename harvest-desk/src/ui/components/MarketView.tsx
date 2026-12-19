@@ -4,11 +4,15 @@ import { buyDeals, sellDeals, type Deal } from "../../core/marketplace";
 import type { AppState } from "../../shared/types";
 import { Icon } from "../icons";
 import { ItemImage } from "../ItemImage";
+import { GoalCard } from "./GoalCard";
 import { MONTH, fmt, nf, usd } from "../format";
 import { usePersisted } from "../usePersisted";
 
 const CAT_ICON: Record<string, string> = { crops: "wheat", greenhouse: "rice", minerals: "gold", animals: "sheep", wood: "pick" };
 const CAT_NAME: Record<string, string> = { crops: "crops", greenhouse: "serre", minerals: "minerais", animals: "animaux", wood: "bois" };
+
+/** Most expensive NFT the buy list shows, in dollars. */
+const MAX_BUY_USD = 1800;
 
 /** Top NFTs to buy (gain per month for their price) and to sell (price against income lost). */
 export function MarketView({ state }: { state: AppState }) {
@@ -17,7 +21,8 @@ export function MarketView({ state }: { state: AppState }) {
   const [buyOrder, setBuyOrder] = usePersisted<"gain" | "payback">("market.buyOrder", "gain");
   const { buy, sell } = useMemo(() => {
     const { rates } = dailyRates(state.snapshots);
-    const deals = buyDeals(farm, rates, market);
+    // NFTs above MAX_BUY_USD are out of reach: left out of the buy list (Wzx's choice).
+    const deals = buyDeals(farm, rates, market).filter((d) => d.price * market.flowerUsd <= MAX_BUY_USD);
     // Default: what each NFT adds per month; or the fastest to pay for itself.
     if (buyOrder === "gain") deals.sort((a, b) => b.perDay - a.perDay);
     return { buy: deals, sell: sellDeals(farm, rates, market) };
@@ -32,6 +37,7 @@ export function MarketView({ state }: { state: AppState }) {
 
   return (
     <>
+      <GoalCard state={state} compact />
       <div className="kpis">
         <div className="kpi">
           <div className="l">Tes 3 achats prioritaires</div>
@@ -53,7 +59,7 @@ export function MarketView({ state }: { state: AppState }) {
       <div className="grid even">
         <section className="card" aria-labelledby="h-buy">
           <h2 id="h-buy">À acheter</h2>
-          <p className="hint">Les NFT que tu n'as pas, {buyOrder === "gain" ? "classés par gain par mois" : "classés par temps de remboursement"}. Gain calculé sur ta ferme, à ton rythme actuel.</p>
+          <p className="hint">Les NFT que tu n'as pas, {buyOrder === "gain" ? "classés par gain par mois" : "classés par temps de remboursement"}. Gain calculé sur ta ferme, à ton rythme actuel. NFT à plus de {usd(MAX_BUY_USD)} exclus.</p>
           <div className="seg" role="group" aria-label="Classement">
             <button className="btn" aria-pressed={buyOrder === "gain"} onClick={() => setBuyOrder("gain")}>Plus gros gain</button>
             <button className="btn" aria-pressed={buyOrder === "payback"} onClick={() => setBuyOrder("payback")}>Remboursé le plus vite</button>
