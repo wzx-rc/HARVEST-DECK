@@ -30,23 +30,24 @@ const rate = (r: Rates, k: string) => Math.max(0, r[k] ?? 0);
  */
 function legendaryYields({ farm, report, rates, market }: YieldContext): ShrinePart[] {
   const price = (k: string) => market.prices[k] ?? 0;
+  const part = (label: string, how: HowRow[]): ShrinePart =>
+    ({ label, perDay: how.reduce((x, h) => x + h.actions * h.per * h.price, 0), how: how.filter((h) => h.actions * h.per * h.price > 0.005) });
   const crops = report.categories.crops.lines.filter((l) => !isMachine(l))
-    .reduce((a, l) => a + rate(rates, `${l.key} Planted`) * price(l.key), 0);
-  const fruits = report.categories.fruits.lines.reduce((a, l) => a + rate(rates, `${l.key} Harvested`) * price(l.key), 0);
+    .map((l) => ({ what: l.label, unit: "parcelles", actions: rate(rates, `${l.key} Planted`), per: 1, item: l.key, price: price(l.key) }));
+  const fruits = report.categories.fruits.lines
+    .map((l) => ({ what: l.label, unit: "récoltes", actions: rate(rates, `${l.key} Harvested`), per: 1, item: l.key, price: price(l.key) }));
   const kinds = (nodes: Record<string, { name?: string; multiplier?: number }> | undefined, base: string) => {
     const m = new Map<string, number>([[base, 1]]);
     for (const n of Object.values(nodes ?? {})) m.set(n.name ?? base, n.multiplier ?? 1);
     return m;
   };
-  let wood = 0, stone = 0;
-  for (const [name, mult] of kinds(farm.trees, "Tree")) wood += rate(rates, `${name === "Tree" ? "Basic Tree" : name} Chopped`) * mult;
-  for (const [name, mult] of kinds(farm.stones, "Stone Rock")) stone += rate(rates, `${name} Mined`) * mult;
-  return [
-    { label: "Cultures (+1 par parcelle)", perDay: crops },
-    { label: "Fruits (+1 par récolte)", perDay: fruits },
-    { label: "Bois (+1 par coupe)", perDay: wood * price("Wood") },
-    { label: "Pierre (+1 par minage)", perDay: stone * price("Stone") },
-  ].filter((p) => p.perDay > 0.005);
+  const TREE_FR: Record<string, string> = { Tree: "Arbres", "Ancient Tree": "Arbres anciens", "Sacred Tree": "Arbres sacrés" };
+  const STONE_FR: Record<string, string> = { "Stone Rock": "Rochers", "Fused Stone Rock": "Rochers fusionnés", "Reinforced Stone Rock": "Rochers renforcés" };
+  const wood = [...kinds(farm.trees, "Tree")].map(([name, mult]) =>
+    ({ what: TREE_FR[name] ?? name, unit: "coupes", actions: rate(rates, `${name === "Tree" ? "Basic Tree" : name} Chopped`), per: mult, item: "Wood", price: price("Wood") }));
+  const stone = [...kinds(farm.stones, "Stone Rock")].map(([name, mult]) =>
+    ({ what: STONE_FR[name] ?? name, unit: "minages", actions: rate(rates, `${name} Mined`), per: mult, item: "Stone", price: price("Stone") }));
+  return [part("Cultures", crops), part("Fruits", fruits), part("Bois", wood), part("Pierre", stone)].filter((p) => p.perDay > 0.005);
 }
 
 export const SHRINES: Record<string, ShrineDef> = {
@@ -124,7 +125,9 @@ export const UNPRICED_SHRINES: Record<string, string> = {
   "Obsidian Shrine": "Récolte, plantation et engrais en masse (confort, pas de gain)",
 };
 
-export interface ShrinePart { label: string; perDay: number }
+/** One line of a yield gain: actions per day × units per action × price. */
+export interface HowRow { what: string; unit: string; actions: number; per: number; item: string; price: number }
+export interface ShrinePart { label: string; perDay: number; how?: HowRow[] }
 export interface ShrineRun {
   name: string;
   effect: string;
@@ -193,6 +196,7 @@ export interface ShrineIdea {
   perDay: number;
   /** FLOWER for one week's recipe, at today's prices. */
   recipeCost: number;
+  recipe: { item: string; qty: number; price: number }[];
   /** One week: gain minus the recipe. */
   netWeek: number;
 }
@@ -217,7 +221,8 @@ export function shrineIdeas(farm: Farm, report: Report, market: Market, now: num
     if (def.yields) parts.push(...def.yields({ farm, report, rates, market }));
     const perDay = parts.reduce((a, x) => a + x.perDay, 0);
     const recipeCost = recipeCostOf(def, market);
-    out.push({ name, effect: def.effect, parts, perDay, recipeCost, netWeek: perDay * 7 - recipeCost });
+    const recipe = Object.entries(def.recipe).map(([item, qty]) => ({ item, qty, price: market.prices[item] ?? 0 }));
+    out.push({ name, effect: def.effect, parts, perDay, recipeCost, recipe, netWeek: perDay * 7 - recipeCost });
   }
   return out.sort((a, b) => b.netWeek - a.netWeek);
 }
