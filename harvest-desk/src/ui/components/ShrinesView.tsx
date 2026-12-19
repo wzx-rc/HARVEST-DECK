@@ -20,10 +20,10 @@ export function ShrinesView({ state }: { state: AppState }) {
   const farm = state.farm!, market = state.market!;
   const rate = market.flowerUsd;
   const now = state.fetchedAt ? Date.parse(state.fetchedAt) : Date.now();
-  const { runs, ideas } = useMemo(() => {
-    const { rates } = dailyRates(state.snapshots);
+  const { runs, ideas, days } = useMemo(() => {
+    const { rates, days } = dailyRates(state.snapshots);
     const report = new Engine(farm, rates, market).report();
-    return { runs: shrineRuns(farm, report, market, now, rates), ideas: shrineIdeas(farm, report, market, now, rates) };
+    return { runs: shrineRuns(farm, report, market, now, rates), ideas: shrineIdeas(farm, report, market, now, rates), days };
   }, [farm, market, state.snapshots, now]);
   const sum = (f: (r: ShrineRun) => number) => runs.reduce((a, r) => a + f(r), 0);
   const active = runs.filter((r) => r.active);
@@ -40,7 +40,7 @@ export function ShrinesView({ state }: { state: AppState }) {
         {good.length ? (
           <ul className="moves">{good.map((i) => <IdeaRow key={i.name} i={i} rate={rate} />)}</ul>
         ) : <p className="empty">Aucun shrine inactif ne serait rentable en ce moment.</p>}
-        {good.map((i) => <IdeaHow key={i.name + "-how"} i={i} />)}
+        {good.map((i) => <IdeaHow key={i.name + "-how"} i={i} days={days} />)}
       </section>
 
       <div className="kpis">
@@ -93,7 +93,7 @@ const n1 = (v: number) => (v >= 100 ? nf(v) : fmt(v, 1));
 const price3 = (v: number) => fmt(v, v < 0.1 ? 4 : 2);
 
 /** How a shrine idea reaches its weekly figure: each line's actions × units × price, the recipe, and the conditions. */
-function IdeaHow({ i }: { i: ShrineIdea }) {
+function IdeaHow({ i, days }: { i: ShrineIdea; days: number }) {
   const week = i.perDay * 7;
   const rows = i.parts.flatMap((p) => p.how ?? []);
   const mults = rows.filter((h) => h.per > 1).map((h) => `${h.what.toLowerCase()} ×${nf(h.per)}`);
@@ -134,7 +134,7 @@ function IdeaHow({ i }: { i: ShrineIdea }) {
       </div>
       <ul className="how-cond">
         <li><b>Shrine actif les 7 jours</b> : tu le poses, il tourne une semaine, puis tu repaies la recette pour prolonger.</li>
-        {pace.length ? <li><b>Ton rythme des 7 derniers jours</b> : {pace.join(", ")}. Si tu joues moins, le gain baisse d'autant.</li> : null}
+        {pace.length ? <li><b>Ton rythme moyen des {nf(days)} derniers jours</b> : {pace.join(", ")}. Si tu joues moins, le gain baisse d'autant.</li> : null}
         <li><b>+1 par action</b> : chaque parcelle récoltée, chaque fruit cueilli, chaque coupe et chaque minage donne 1 de plus{mults.length ? `, multiplié par la taille du nœud (${mults.join(", ")})` : ""}.</li>
         <li><b>Vendre le surplus</b> (ou t'en servir à la place d'un achat) : le gain n'existe que si ces ressources en plus partent au prix du marché d'aujourd'hui. Laissées en stock, elles ne rapportent rien. Taxe de vente du marché non déduite.</li>
         <li><b>Pas compté</b> : +1 fleur par récolte et cuisine 2× plus rapide. C'est du bonus en plus.</li>
