@@ -136,7 +136,7 @@ function IdeaHow({ i }: { i: ShrineIdea }) {
         <li><b>Shrine actif les 7 jours</b> : tu le poses, il tourne une semaine, puis tu repaies la recette pour prolonger.</li>
         {pace.length ? <li><b>Ton rythme des 7 derniers jours</b> : {pace.join(", ")}. Si tu joues moins, le gain baisse d'autant.</li> : null}
         <li><b>+1 par action</b> : chaque parcelle récoltée, chaque fruit cueilli, chaque coupe et chaque minage donne 1 de plus{mults.length ? `, multiplié par la taille du nœud (${mults.join(", ")})` : ""}.</li>
-        <li><b>Prix du marché d'aujourd'hui</b> pour les ressources gagnées et pour la recette.</li>
+        <li><b>Vendre le surplus</b> (ou t'en servir à la place d'un achat) : le gain n'existe que si ces ressources en plus partent au prix du marché d'aujourd'hui. Laissées en stock, elles ne rapportent rien. Taxe de vente du marché non déduite.</li>
         <li><b>Pas compté</b> : +1 fleur par récolte et cuisine 2× plus rapide. C'est du bonus en plus.</li>
       </ul>
     </div>
