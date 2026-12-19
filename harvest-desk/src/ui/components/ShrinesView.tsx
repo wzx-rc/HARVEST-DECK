@@ -167,7 +167,7 @@ function ShrineCard({ r, rate, now }: { r: ShrineRun; rate: number; now: number 
       </header>
       <div className="shrine-time">
         <div className="bar" aria-hidden="true"><i style={{ width: `${done * 100}%` }} /></div>
-        <span>Du {day(r.start)} au {day(r.end)} · {r.weeks} {periodName(r.period, r.weeks)} payé{r.weeks > 1 ? "s" : ""} · {left(r.end - now)}</span>
+        <span>Du {day(r.start)} au {day(r.end)} · {r.weeks} {periodName(r.period, r.weeks)} payé{/jour/.test(periodName(r.period, 1)) ? "" : "e"}{r.weeks > 1 ? "s" : ""} · {left(r.end - now)}</span>
       </div>
       <dl className="shrine-rows">
         {r.parts.map((p) => (
