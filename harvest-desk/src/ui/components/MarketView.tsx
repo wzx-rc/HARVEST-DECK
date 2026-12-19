@@ -14,10 +14,14 @@ const CAT_NAME: Record<string, string> = { crops: "crops", greenhouse: "serre", 
 export function MarketView({ state }: { state: AppState }) {
   const farm = state.farm!, market = state.market!;
   const rate = market.flowerUsd;
+  const [buyOrder, setBuyOrder] = usePersisted<"gain" | "payback">("market.buyOrder", "gain");
   const { buy, sell } = useMemo(() => {
     const { rates } = dailyRates(state.snapshots);
-    return { buy: buyDeals(farm, rates, market), sell: sellDeals(farm, rates, market) };
-  }, [farm, market, state.snapshots]);
+    const deals = buyDeals(farm, rates, market);
+    // Default: what each NFT adds per month; or the fastest to pay for itself.
+    if (buyOrder === "gain") deals.sort((a, b) => b.perDay - a.perDay);
+    return { buy: deals, sell: sellDeals(farm, rates, market) };
+  }, [farm, market, state.snapshots, buyOrder]);
   const [moreBuy, setMoreBuy] = usePersisted("market.more", false);
   const [sellMode, setSellMode] = usePersisted<"free" | "weak">("market.sell", "free");
   const free = sell.filter((d) => d.perDay < 1e-6);
@@ -49,7 +53,11 @@ export function MarketView({ state }: { state: AppState }) {
       <div className="grid even">
         <section className="card" aria-labelledby="h-buy">
           <h2 id="h-buy">À acheter</h2>
-          <p className="hint">Les NFT que tu n'as pas, classés par temps de remboursement. Gain calculé sur ta ferme, à ton rythme actuel.</p>
+          <p className="hint">Les NFT que tu n'as pas, {buyOrder === "gain" ? "classés par gain par mois" : "classés par temps de remboursement"}. Gain calculé sur ta ferme, à ton rythme actuel.</p>
+          <div className="seg" role="group" aria-label="Classement">
+            <button className="btn" aria-pressed={buyOrder === "gain"} onClick={() => setBuyOrder("gain")}>Plus gros gain</button>
+            <button className="btn" aria-pressed={buyOrder === "payback"} onClick={() => setBuyOrder("payback")}>Remboursé le plus vite</button>
+          </div>
           <ul className="moves">
             {buyList.map((d, i) => <BuyRow key={d.name} d={d} rank={i + 1} rate={rate} />)}
             {buy.length === 0 ? <li className="empty">Rien d'intéressant à acheter pour l'instant.</li> : null}

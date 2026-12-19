@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Engine, dailyRates } from "../../core/engine";
-import { UNPRICED_SHRINES, shrineIdeas, shrineRuns, type ShrineIdea, type ShrineRun } from "../../core/shrines";
+import { shrineIdeas, shrineRuns, type ShrineIdea, type ShrineRun } from "../../core/shrines";
 import type { AppState } from "../../shared/types";
 import { ItemImage } from "../ItemImage";
 import { fmt, nf } from "../format";
@@ -20,17 +20,15 @@ export function ShrinesView({ state }: { state: AppState }) {
   const farm = state.farm!, market = state.market!;
   const rate = market.flowerUsd;
   const now = state.fetchedAt ? Date.parse(state.fetchedAt) : Date.now();
-  const { runs, ideas } = useMemo(() => {
-    const { rates } = dailyRates(state.snapshots);
+  const { runs, ideas, days } = useMemo(() => {
+    const { rates, days } = dailyRates(state.snapshots);
     const report = new Engine(farm, rates, market).report();
-    return { runs: shrineRuns(farm, report, market, now, rates), ideas: shrineIdeas(farm, report, market, now, rates) };
+    return { runs: shrineRuns(farm, report, market, now, rates), ideas: shrineIdeas(farm, report, market, now, rates), days };
   }, [farm, market, state.snapshots, now]);
   const sum = (f: (r: ShrineRun) => number) => runs.reduce((a, r) => a + f(r), 0);
   const active = runs.filter((r) => r.active);
 
-  const running = new Set(active.map((r) => r.name));
-  const good = ideas.filter((i) => i.netWeek > 0.5), weak = ideas.filter((i) => i.netWeek <= 0.5);
-  const unpriced = Object.entries(UNPRICED_SHRINES).filter(([n]) => !running.has(n));
+  const good = ideas.filter((i) => i.netWeek > 0.5);
 
   return (
     <>
@@ -42,12 +40,7 @@ export function ShrinesView({ state }: { state: AppState }) {
         {good.length ? (
           <ul className="moves">{good.map((i) => <IdeaRow key={i.name} i={i} rate={rate} />)}</ul>
         ) : <p className="empty">Aucun shrine inactif ne serait rentable en ce moment.</p>}
-        {weak.length ? (
-          <p className="foot">Pas rentables pour toi : {weak.map((i) => `${i.name} (${signed(i.netWeek)} par semaine)`).join(", ")}.</p>
-        ) : null}
-        {unpriced.length ? (
-          <p className="foot">Non chiffrés, à juger toi-même : {unpriced.map(([n, e]) => `${n} (${e.charAt(0).toLowerCase() + e.slice(1)})`).join(", ")}.</p>
-        ) : null}
+        {good.map((i) => <IdeaHow key={i.name + "-how"} i={i} days={days} />)}
       </section>
 
       <div className="kpis">
@@ -93,6 +86,60 @@ function IdeaRow({ i, rate }: { i: ShrineIdea; rate: number }) {
         <span>{usd(i.netWeek * rate)} par semaine</span>
       </span>
     </li>
+  );
+}
+
+const n1 = (v: number) => (v >= 100 ? nf(v) : fmt(v, 1));
+const price3 = (v: number) => fmt(v, v < 0.1 ? 4 : 2);
+
+/** How a shrine idea reaches its weekly figure: each line's actions × units × price, the recipe, and the conditions. */
+function IdeaHow({ i, days }: { i: ShrineIdea; days: number }) {
+  const week = i.perDay * 7;
+  const rows = i.parts.flatMap((p) => p.how ?? []);
+  const mults = rows.filter((h) => h.per > 1).map((h) => `${h.what.toLowerCase()} ×${nf(h.per)}`);
+  const pace = i.parts.filter((p) => p.how?.length).map((p) => `${nf(p.how!.reduce((a, h) => a + h.actions, 0))} ${p.how![0].unit} par jour (${p.label.toLowerCase()})`);
+  return (
+    <div className="how">
+      <h3 className="sub">Comment on arrive à {signed(i.netWeek)} par semaine avec le {i.name}</h3>
+      <div className="how-tiles">
+        {i.parts.map((p) => (
+          <div className="how-tile" key={p.label}>
+            <div className="how-head"><b>{p.label}</b><span className="pos">{signed(p.perDay)}<small> /jour</small></span></div>
+            {p.how?.length ? (
+              <table>
+                <thead><tr><th /><th className="num">par jour</th><th className="num">{p.how.some((h) => h.per > 1) ? "taille" : ""}</th><th className="num">prix</th><th className="num">FL/j</th></tr></thead>
+                <tbody>
+                  {p.how.map((h) => (
+                    <tr key={h.what}>
+                      <td>{h.what}</td>
+                      <td className="num">{n1(h.actions)} {h.unit}/j</td>
+                      <td className="num dim">{h.per > 1 ? `× ${nf(h.per)}` : ""}</td>
+                      <td className="num dim">× {price3(h.price)} FL</td>
+                      <td className="num"><b>{fmt(h.actions * h.per * h.price)}</b></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : null}
+          </div>
+        ))}
+      </div>
+      <div className="how-sum" role="img" aria-label={`Gain ${fl(week)} moins recette ${fl(i.recipeCost)}`}>
+        <div><span className="dim small">Gain sur 7 jours</span><b className="pos">{signed(week)}</b><span className="dim small">{signed(i.perDay)} × 7 jours</span></div>
+        <span className="op">−</span>
+        <div><span className="dim small">Recette de la semaine</span><b className="neg">{fl(i.recipeCost)}</b>
+          <span className="dim small">{i.recipe.map((r) => `${r.qty} ${r.item} (${fmt(r.qty * r.price)})`).join(" + ")}</span></div>
+        <span className="op">=</span>
+        <div><span className="dim small">Bénéfice net</span><b className="gold">{signed(i.netWeek)}</b><span className="dim small">par semaine</span></div>
+      </div>
+      <ul className="how-cond">
+        <li><b>Shrine actif les 7 jours</b> : tu le poses, il tourne une semaine, puis tu repaies la recette pour prolonger.</li>
+        {pace.length ? <li><b>Ton rythme moyen des {nf(days)} derniers jours</b> : {pace.join(", ")}. Si tu joues moins, le gain baisse d'autant.</li> : null}
+        <li><b>+1 par action</b> : chaque parcelle récoltée, chaque fruit cueilli, chaque coupe et chaque minage donne 1 de plus{mults.length ? `, multiplié par la taille du nœud (${mults.join(", ")})` : ""}.</li>
+        <li><b>Vendre le surplus</b> (ou t'en servir à la place d'un achat) : le gain n'existe que si ces ressources en plus partent au prix du marché d'aujourd'hui. Laissées en stock, elles ne rapportent rien. Taxe de vente du marché non déduite.</li>
+        <li><b>Pas compté</b> : +1 fleur par récolte et cuisine 2× plus rapide. C'est du bonus en plus.</li>
+      </ul>
+    </div>
   );
 }
 
