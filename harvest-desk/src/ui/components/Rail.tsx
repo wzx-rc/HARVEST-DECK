@@ -3,7 +3,7 @@ import { Icon } from "../icons";
 export type View = "revenue" | "timers" | "value" | "procs" | "market" | "deliveries" | "skills" | "shrines" | "ledger" | "nft" | "yakamon" | "settings";
 
 export const VIEWS: { v: View; label: string; icon: string }[] = [
-  { v: "revenue", label: "Revenus", icon: "revenue" },
+  { v: "revenue", label: "Dashboard", icon: "revenue" },
   { v: "timers", label: "Minuteurs", icon: "timers" },
   { v: "value", label: "Valeur de la ferme", icon: "coins" },
   { v: "procs", label: "Pops Money Tree", icon: "wood" },

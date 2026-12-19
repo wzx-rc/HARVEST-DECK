@@ -4,6 +4,7 @@ import { buyDeals, sellDeals, type Deal } from "../../core/marketplace";
 import type { AppState } from "../../shared/types";
 import { Icon } from "../icons";
 import { ItemImage } from "../ItemImage";
+import { GoalCard } from "./GoalCard";
 import { MONTH, fmt, nf, usd } from "../format";
 import { usePersisted } from "../usePersisted";
 
@@ -36,6 +37,7 @@ export function MarketView({ state }: { state: AppState }) {
 
   return (
     <>
+      <GoalCard state={state} compact />
       <div className="kpis">
         <div className="kpi">
           <div className="l">Tes 3 achats prioritaires</div>

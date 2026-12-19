@@ -1,0 +1,137 @@
+import { useMemo } from "react";
+import { dailyRates } from "../../core/engine";
+import { riceGoal } from "../../core/combo";
+import type { AppState } from "../../shared/types";
+import { ItemImage } from "../ItemImage";
+import { MONTH, nf, usd } from "../format";
+
+const dec = (v: number) => v.toFixed(1).replace(".", ",");
+
+/**
+ * "Objectif": the NFT combo Wzx is saving for (Turbo Sprout + Pharaoh Gnome, greenhouse full
+ * of rice). Detailed on the Dashboard: numbered steps with price, gain and progress, gain by
+ * harvests per day, what to add next, the skill to keep for later and boosts to use now.
+ * `compact` is the short note at the top of the Marketplace.
+ */
+export function GoalCard({ state, compact = false }: { state: AppState; compact?: boolean }) {
+  const farm = state.farm!, market = state.market!, rate = market.flowerUsd;
+  const g = useMemo(() => riceGoal(farm, dailyRates(state.snapshots).rates, market), [farm, market, state.snapshots]);
+  const month = (perDay: number) => usd(perDay * MONTH * rate);
+  const four = g.steps.find((s) => s.harvests === 4);
+  const best = g.steps[g.steps.length - 1];
+  const pct = (price: number) => (price > 0 ? Math.min(100, (g.balance / price) * 100) : 100);
+
+  if (compact) {
+    return (
+      <section className="card objective compact" aria-labelledby="h-goal">
+        <div className="goal-head">
+          <h2 id="h-goal">Objectif à acheter</h2>
+          <span className="goal-items">{g.items.map((i) => <ItemImage key={i.name} name={i.name} fallback="rice" size={24} />)}</span>
+          <strong>{g.items.map((i) => i.name).join(" + ")}</strong>
+          <span className="dim">full riz · {nf(g.total)} FL ({usd(g.total * rate)})</span>
+          <span className="goal-gain">{four ? <>+{month(four.perDay)}/mois à 4 récoltes par jour · </> : null}+{month(best.perDay)} dès que c'est prêt</span>
+        </div>
+        <Progress pct={pct(g.total)} label={`${nf(g.balance)} FL sur ${nf(g.total)} FL`} />
+        <p className="hint">Détail, ajouts et skills dans le Dashboard.</p>
+      </section>
+    );
+  }
+
+  let cumul = 0;
+  return (
+    <section className="card objective" aria-labelledby="h-goal">
+      <div className="goal-title">
+        <h2 id="h-goal">Objectif : combo full riz</h2>
+        <span className="goal-gain large">+{month(best.perDay)}<small>/mois</small></span>
+      </div>
+      <p className="hint">Turbo Sprout fait pousser la serre 2× plus vite, Pharaoh Gnome ajoute +2 riz par récolte. Tes FL sur la ferme : {nf(g.balance)} FL.</p>
+
+      <ol className="goal-path">
+        {g.items.map((i, n) => {
+          cumul += i.owned ? 0 : i.price;
+          return (
+            <li key={i.name} className={i.owned ? "done" : undefined}>
+              <span className="goal-n">{n + 1}</span>
+              <ItemImage name={i.name} fallback="rice" size={34} />
+              <span className="goal-what"><strong>{i.name}</strong><span className="dim">{n === 0 ? "à acheter en premier" : "avec Turbo, c'est le combo"}</span></span>
+              <span className="goal-price">{i.owned ? "déjà à toi" : `${nf(i.price)} FL`}<span className="dim">{i.owned ? "" : usd(i.price * rate)}</span></span>
+              {i.owned ? null : <Progress pct={pct(cumul)} label={`${Math.round(pct(cumul))} %`} />}
+            </li>
+          );
+        })}
+      </ol>
+
+      <div className="goal-steps">
+        <div className="goal-steps-h">Gain du combo selon tes passages à la serre</div>
+        {g.steps.map((s) => (
+          <div key={s.label} className={`goal-step${s === best ? " best" : ""}`}>
+            <span>{s.label}{s === best ? ` (~${dec(s.harvests)}/jour)` : ""}</span>
+            <div className="goal-bar"><span style={{ width: `${Math.max(0, (s.perDay / best.perDay) * 100)}%` }} /></div>
+            <strong>{s.perDay > 0 ? `+${month(s.perDay)}` : "0 $"}</strong>
+            <span className="dim">{s.perDay > 0 ? `remboursé en ${payback(g.total / s.perDay)}` : "ne rapporte rien"}</span>
+          </div>
+        ))}
+        <p className="hint">Aujourd'hui tu fais {dec(g.now)} récoltes par pot et par jour. Sans passer plus souvent, Turbo Sprout ne rapporte rien.</p>
+      </div>
+
+      <div className="goal-more">
+        {g.bonus.length ? (
+          <div className="goal-box">
+            <h3>Ensuite, pour aller plus loin</h3>
+            <ul>
+              {g.bonus.map((b, n) => (
+                <li key={b.name}>
+                  <span className="goal-n small">{g.items.length + n + 1}</span>
+                  <ItemImage name={b.name} fallback={b.wearable ? "nft" : "rice"} size={24} />
+                  <span className="goal-what"><strong>{b.name}</strong><span className="dim">{nf(b.price)} FL · remboursé en {payback(b.price / b.perDay)}</span></span>
+                  <strong className="pos">+{month(b.perDay)}</strong>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        {g.rocket ? (
+          <div className="goal-box">
+            <h3>Skill à garder pour après le combo</h3>
+            <ul><li>
+              <span className="goal-what"><strong>Rice Rocket {g.rocket.from} → 3</strong><span className="dim">{g.rocket.points} points · riz 0,8× plus rapide · seulement en récoltant dès que c'est prêt</span></span>
+              <strong className="pos">+{month(g.rocket.perDay)}</strong>
+            </li></ul>
+            <p className="hint">D'ici là, tes points vont dans Money Tree.</p>
+          </div>
+        ) : null}
+        {g.stock.length ? (
+          <div className="goal-box">
+            <h3>À utiliser maintenant, gratuit</h3>
+            <ul>
+              {g.stock.map((s) => (
+                <li key={s.name}>
+                  <ItemImage name={s.name} fallback="rice" size={24} />
+                  <span className="goal-what"><strong>{s.qty} {s.name}</strong><span className="dim">{s.effect}</span></span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </div>
+      <p className="hint">Gains par mois calculés sur ta ferme, à tes prix du jour et à ton rythme moyen. Les ajouts supposent le combo en place et des récoltes dès que c'est prêt.</p>
+    </section>
+  );
+}
+
+function Progress({ pct, label }: { pct: number; label: string }) {
+  return (
+    <div className="goal-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
+      <div className="goal-bar"><span style={{ width: `${pct}%` }} /></div>
+      <span className="dim">{label}</span>
+    </div>
+  );
+}
+
+function payback(days: number) {
+  const months = days / MONTH;
+  if (months < 1) return `${Math.ceil(days)} jours`;
+  if (months < 24) return `${Math.round(months)} mois`;
+  const y = Math.floor(months / 12), m = Math.round(months - y * 12);
+  return `${y} ans${m ? ` ${m} mois` : ""}`;
+}

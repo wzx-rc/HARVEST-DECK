@@ -8,6 +8,7 @@ import { LedgerView } from "./components/LedgerView";
 import { MarketView } from "./components/MarketView";
 import { NftActivityView } from "./components/NftActivityView";
 import { YakamonView } from "./components/YakamonView";
+import { GoalCard } from "./components/GoalCard";
 import { Kpis } from "./components/Kpis";
 import { MineralsCard } from "./components/MineralsCard";
 import { PaybackCard } from "./components/PaybackCard";
@@ -101,6 +102,7 @@ function Dashboard({ state }: { state: AppState }) {
   return (
     <>
       <Kpis total={sc.total} base={baseTotal} />
+      <GoalCard state={state} />
       <div className="grid">
         <RevenueCard values={sc.cat} baseValues={model.baseCat} total={sc.total} base={baseTotal}
           scale={Math.max(model.ceiling, sc.total, 0.01)} days={model.days} subtitles={model.subtitles} cash={cash} setCash={setCash} />
