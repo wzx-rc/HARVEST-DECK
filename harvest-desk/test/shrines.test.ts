@@ -50,3 +50,15 @@ describe("shrineIdeas", () => {
     expect(ideas.map((i) => i.netWeek)).toEqual([...ideas.map((i) => i.netWeek)].sort((a, b) => b - a));
   });
 });
+
+describe("shrine durations", () => {
+  it("charges the Legendary Shrine's recipe every day: it lasts 24 h", async () => {
+    const { shrineIdeas, shrineDuration } = await import("../src/core/shrines");
+    expect(shrineDuration("Legendary Shrine")).toBe(DAY);
+    expect(shrineDuration("Sparrow Shrine")).toBe(7 * DAY);
+    const report = new Engine(base, rates, market).report();
+    const l = shrineIdeas(base, report, market, Date.parse("2026-12-19T12:00:00Z"), rates).find((i) => i.name === "Legendary Shrine")!;
+    expect(l.perWeek).toBe(7);
+    expect(l.netWeek).toBeCloseTo(l.perDay * 7 - 7 * l.recipeCost);
+  });
+});
