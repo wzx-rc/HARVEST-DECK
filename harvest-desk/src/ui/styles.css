@@ -704,3 +704,14 @@ html.widget-mode #root{height:100%}
 .fl-stats>div{display:flex;flex-direction:column;gap:2px;background:var(--raise);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 .fl-stats b{font-size:18px;font-variant-numeric:tabular-nums}
 .fl-stats b.pos{color:#7cc36a}.fl-stats b.neg{color:#e07a6a}
+
+/* Skills: points and shards to place, above the list */
+.skill-budget{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px}
+.skill-budget .pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);font-size:13px}
+.skill-budget .pill b{font-size:15px}
+.skill-budget input{width:54px;padding:2px 6px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit}
+.move .t b .rank-n{color:var(--gold);margin-right:6px}
+/* Duende Cap: measured pace */
+.pace{display:flex;flex-wrap:wrap;gap:18px;margin:12px 0 4px;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
+.pace div{display:flex;flex-direction:column;gap:2px;min-width:120px}
+.pace b{font-size:18px}

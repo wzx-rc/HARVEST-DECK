@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import type { NpcSummary } from "../../core/deliveries";
 import type { Farm } from "../../core/farm";
-import { ticketPlan, verdict, type Source } from "../../core/tickets";
+import { ticketPace, ticketPlan, ticketsSpent, verdict, type Source } from "../../core/tickets";
+import type { Snapshot } from "../../shared/types";
 import { Icon } from "../icons";
 import { ItemImage } from "../ItemImage";
 import { nf, npcName, usd } from "../format";
@@ -22,14 +23,18 @@ const COLOR: Record<Source["id"], string> = { deliveries: "var(--gold)", bountie
  * Can the chapter goal (Duende Hat, Hat + Monument, or two 9000-ticket items) be reached before the end with the deliveries
  * ticked above, and which of the others would it take?
  */
-export function TicketGoal({ farm, now, npcs, rate, off, skipObsidian, setSkipObsidian, chores70, setChores70 }: {
-  farm: Farm; now: number; npcs: NpcSummary[]; rate: number; off: Set<string>;
+export function TicketGoal({ farm, now, npcs, rate, off, skipObsidian, setSkipObsidian, chores70, setChores70, snapshots }: {
+  farm: Farm; now: number; npcs: NpcSummary[]; rate: number; off: Set<string>; snapshots: Snapshot[];
   skipObsidian: boolean; setSkipObsidian: (v: boolean) => void; chores70: boolean; setChores70: (v: boolean) => void;
 }) {
   const plan = useMemo(() => ticketPlan(farm, now, off, { skipObsidian, choresDone: chores70 ? 0.7 : 1 }), [farm, now, off, skipObsidian, chores70]);
   const key = plan ? `hd.tickets.${plan.chapter.name}` : "";
-  const [owned, setOwned] = useState(() => (plan ? read(key + ".owned", plan.seen) : 0));
-  const [goal, setGoal] = useState(() => (plan ? read(key + ".goal", 18000) : 18000));
+  const spent = plan ? ticketsSpent(farm, plan.chapter.name) : { total: 0, items: [] };
+  // The game counts tickets collected, not those left: shop purchases come off (chores and track are not in the counter).
+  const guess = plan ? Math.max(0, plan.seen - spent.total) : 0;
+  const [owned, setOwned] = useState(() => (plan ? read(key + ".owned.v2", guess) : 0));
+  const [goal, setGoal] = useState(() => (plan ? read(key + ".goal.v2", 9000) : 9000));
+  const pace = useMemo(() => (plan ? ticketPace(snapshots, plan.ticket, now, 7) : null), [snapshots, plan, now]);
   if (!plan) return null;
   const costPer = Object.fromEntries(npcs.filter((n) => n.tickets > 0).map((n) => [n.npc, n.cost / n.tickets]));
   const v = verdict(plan, owned, goal, costPer);
@@ -61,7 +66,7 @@ export function TicketGoal({ farm, now, npcs, rate, off, skipObsidian, setSkipOb
           const gv = verdict(plan, owned, g.total, costPer);
           const ok = gv.verdict === "easy" || gv.verdict === "tight";
           return (
-            <button key={g.total} className="goal-tile" aria-pressed={goal === g.total} onClick={() => { setGoal(g.total); write(key + ".goal", g.total); }}>
+            <button key={g.total} className="goal-tile" aria-pressed={goal === g.total} onClick={() => { setGoal(g.total); write(key + ".goal.v2", g.total); }}>
               <span className="pics">{g.items.map((it, i) => <ItemImage key={i} name={it.name} fallback={it.fallback} size={34} />)}</span>
               <span className="t"><b>{g.title}</b><span>{nf(g.total)} {plan.ticket} · {g.detail}</span></span>
               <span className={"badge " + (ok ? "pos" : gv.verdict === "add" ? "gold" : "neg")}>
@@ -96,10 +101,36 @@ export function TicketGoal({ farm, now, npcs, rate, off, skipObsidian, setSkipOb
         </div>
         <label className="field owned">
           <span>{plan.ticket} que tu as</span>
-          <input type="number" min={0} value={owned} onChange={(e) => { const n = Math.max(0, Math.floor(Number(e.target.value) || 0)); setOwned(n); write(key + ".owned", n); }} />
-          <small>L'API ne donne pas ce nombre : corrige-le avec celui du jeu.</small>
+          <input type="number" min={0} value={owned} onChange={(e) => { const n = Math.max(0, Math.floor(Number(e.target.value) || 0)); setOwned(n); write(key + ".owned.v2", n); }} />
+          <small>
+            L'API ne donne pas ce nombre : corrige-le avec celui du jeu.
+            {spent.total ? ` Estimation : ${nf(plan.seen)} gagnés en livraisons et bounties − ${nf(spent.total)} dépensés (${spent.items.map((x) => x.name).join(", ")}).` : ""}
+          </small>
         </label>
       </div>
+
+      {pace ? (() => {
+        const chores = plan.sources.find((s) => s.id === "chores")!.total / Math.max(1, plan.daysLeft);
+        const perDay = pace.perDay + chores;
+        const need = Math.max(0, goal - owned);
+        const end = owned + perDay * plan.daysLeft;
+        const at = now + (need / Math.max(0.01, perDay)) * 86_400_000;
+        const margin = (plan.chapter.end - at) / 86_400_000;
+        const tone2 = need === 0 ? "pos" : margin >= 7 ? "pos" : margin >= 0 ? "gold" : "neg";
+        const when = new Date(at).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+        return (
+          <div className="pace" aria-label="Ton rythme">
+            <div><span className="dim small">Ton rythme réel ({nf(pace.days)} derniers jours)</span><b>{nf(pace.perDay)} par jour</b>
+              <span className="dim small">livraisons et bounties, + {nf(chores)} de chores</span></div>
+            <div><span className="dim small">À ce rythme, fin du chapitre</span><b className={end >= goal ? "pos" : "neg"}>{nf(end)}</b>
+              <span className="dim small">sur {nf(goal)} visés</span></div>
+            <div><span className="dim small">{nf(goal)} atteints</span><b className={tone2}>{need === 0 ? "déjà" : margin < 0 ? "trop tard" : `vers le ${when}`}</b>
+              <span className="dim small">{need === 0 ? "objectif atteint" : margin < 0 ? `il manquerait ${nf(goal - end)}` : `${nf(margin)} jours avant la fin`}</span></div>
+            <div><span className="dim small">Il faut tenir</span><b>{nf(Math.max(0, need / Math.max(1, plan.daysLeft) - chores))} par jour</b>
+              <span className="dim small">hors chores, d'ici la fin</span></div>
+          </div>
+        );
+      })() : null}
 
       <div className="stack" role="img" aria-label={`${nf(owned + v.withAll)} ${plan.ticket} possibles sur ${nf(goal)}`}>
         {parts.map((p) => <b key={p.id} style={{ width: `${(p.total / scale) * 100}%`, background: p.color }} title={`${p.label} : ${nf(p.total)}`} />)}

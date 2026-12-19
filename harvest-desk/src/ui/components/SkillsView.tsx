@@ -31,7 +31,8 @@ function movesTo(values: SkillValue[], from: Record<string, number>, plan: Plan)
 export function SkillsView({ state }: { state: AppState }) {
   const farm = state.farm!, market = state.market!;
   const rate = market.flowerUsd;
-  const a = useMemo(() => analyseSkills(farm, dailyRates(state.snapshots).rates, market), [farm, market, state.snapshots]);
+  const [ahead, setAhead] = usePersisted("skills.crystalsAhead", 0);
+  const a = useMemo(() => analyseSkills(farm, dailyRates(state.snapshots).rates, market, ahead), [farm, market, state.snapshots, ahead]);
   const [mode, setMode] = usePersisted<"topup" | "reset">("skills.mode", () => (a.topUp.value - a.current.value > 0.01 ? "topup" : "reset"));
   const now = state.fetchedAt ? Date.parse(state.fetchedAt) : Date.now();
   const free = Math.max(0, a.earned - a.used);
@@ -89,27 +90,35 @@ export function SkillsView({ state }: { state: AppState }) {
 
       <div className="banner"><p>{verdict}</p></div>
 
+      <section className="card" aria-labelledby="h-moves">
+        <div className="top2">
+          <h2 id="h-moves">À choisir</h2>
+          <span className="spacer" />
+          <span className="dim small">{mode === "topup" ? "sans reset" : "après un reset"}</span>
+        </div>
+        <div className="skill-budget">
+          <span className="pill"><b>{free}</b> point{free > 1 ? "s" : ""} libre{free > 1 ? "s" : ""}</span>
+          <span className="pill"><b>{a.shards.held}</b> éclat{a.shards.held > 1 ? "s" : ""} en stock{a.shards.known ? "" : " (estimé)"}</span>
+          <label className="pill field-inline">
+            <span>Cristaux pas encore minés</span>
+            <input type="number" min={0} max={50} value={ahead} onChange={(e) => setAhead(Math.max(0, Math.min(50, Math.floor(Number(e.target.value) || 0))))} />
+            {ahead ? <span className="dim">= +{a.shards.ahead} éclats</span> : null}
+          </label>
+        </div>
+        <p className="hint">
+          {mode === "topup"
+            ? `Où mettre tes ${free} points libres et tes éclats, sans rien retirer. Classé par gain : prends-les dans cet ordre.${ahead ? " Une fois les cristaux minés, remets la case à 0 : l'app lit alors tes éclats dans le jeu." : ""}`
+            : "Ce que l'arbre idéal change par rapport au tien. Les skills que l'app ne sait pas chiffrer (pêche, cuisine, grotte, vieillissement…) restent comme ils sont."}
+        </p>
+        <ul className="moves">
+          {moves.map((mv, i) => <MoveRow key={mv.v.def.name} mv={mv} rate={rate} rank={mode === "topup" ? i + 1 : undefined} />)}
+          {moves.length === 0 ? <li className="empty">Ton arbre est déjà le meilleur pour ces points.</li> : null}
+        </ul>
+        <p className="foot">{plan.points} points sur {a.earned} · {plan.shards - a.shards.spent > 0 ? `${plan.shards - a.shards.spent} éclats utilisés · ` : ""}{signed(m(plan.value - a.current.value))} $ par mois par rapport à aujourd'hui.</p>
+      </section>
+
       <SkillBook values={a.values} current={a.current.ranks} plan={plan} earned={a.earned} shardsTotal={a.shards.held + a.shards.spent}
         crystals={a.shards.mined / 3} rate={rate} mode={mode} setMode={setMode} />
-
-      <div className="grid">
-        <section className="card" aria-labelledby="h-moves">
-          <div className="top2">
-            <h2 id="h-moves">À choisir</h2>
-            <span className="spacer" />
-            <span className="dim small">{mode === "topup" ? "sans reset" : "après un reset"}</span>
-          </div>
-          <p className="hint">
-            {mode === "topup"
-              ? `Où mettre tes ${free} points libres, sans rien retirer. Classé par gain.`
-              : "Ce que l'arbre idéal change par rapport au tien. Les skills que l'app ne sait pas chiffrer (pêche, cuisine, grotte, vieillissement…) restent comme ils sont."}
-          </p>
-          <ul className="moves">
-            {moves.map((mv) => <MoveRow key={mv.v.def.name} mv={mv} rate={rate} />)}
-            {moves.length === 0 ? <li className="empty">Ton arbre est déjà le meilleur pour ces points.</li> : null}
-          </ul>
-          <p className="foot">{plan.points} points sur {a.earned} · {signed(m(plan.value - a.current.value))} $ par mois par rapport à aujourd'hui.</p>
-        </section>
 
         <section className="card stat" aria-labelledby="h-now">
           <h2 id="h-now">Ce que tes skills rapportent</h2>
@@ -131,7 +140,6 @@ export function SkillsView({ state }: { state: AppState }) {
             {" "}Les skills de vitesse supposent que tu récoltes dès que c'est prêt.
           </p>
         </section>
-      </div>
 
       <section className="card" aria-labelledby="h-shards">
         <h2 id="h-shards">Tes éclats d'ascension</h2>
@@ -177,7 +185,7 @@ export function SkillsView({ state }: { state: AppState }) {
   );
 }
 
-function MoveRow({ mv, rate }: { mv: Move; rate: number }) {
+function MoveRow({ mv, rate, rank }: { mv: Move; rate: number; rank?: number }) {
   const { v, from, to, points, gain } = mv;
   const what = to === 0 ? "à retirer" : from === 0 ? (v.def.maxLevel > 1 ? `à prendre, rang ${to}` : "à prendre") : `rang ${from} → ${to}`;
   const pts = (points >= 0 ? `${points} pt${points > 1 ? "s" : ""}` : `rend ${-points} pts`) + (mv.shards ? (mv.shards > 0 ? ` · ${mv.shards} éclat${mv.shards > 1 ? "s" : ""}` : ` · rend ${-mv.shards} éclat${mv.shards < -1 ? "s" : ""}`) : "");
@@ -186,7 +194,7 @@ function MoveRow({ mv, rate }: { mv: Move; rate: number }) {
     <li className="move deal">
       <span className="chip"><SkillIcon name={v.def.name} size={26} /></span>
       <span className="t">
-        <b>{v.def.name} <span className={"tag" + (to === 0 ? " out" : "")}>{what}</span></b>
+        <b>{rank ? <span className="rank-n">{rank}.</span> : null}{v.def.name} <span className={"tag" + (to === 0 ? " out" : "")}>{what}</span></b>
         <span>{tree(v.def.tree)} · {v.def.buff ?? ""}{v.def.debuff ? `, ${v.def.debuff}` : ""}</span>
       </span>
       <span className="g">

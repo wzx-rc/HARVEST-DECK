@@ -33,3 +33,20 @@ describe("shrineRuns", () => {
     expect(r.active).toBe(true);
   });
 });
+
+describe("shrineIdeas", () => {
+  it("prices the shrines not running for one week, speed gains on top of measured activity", async () => {
+    const { shrineIdeas } = await import("../src/core/shrines");
+    const farm: Farm = structuredClone(base);
+    const report = new Engine(farm, rates, market).report();
+    const ideas = shrineIdeas(farm, report, market, Date.parse("2026-12-19T12:00:00Z"), rates);
+    const toucan = ideas.find((i) => i.name === "Toucan Shrine")!;
+    const fruits = report.categories.fruits.net;
+    expect(toucan.perDay).toBeCloseTo(fruits * 0.35);
+    expect(toucan.netWeek).toBeCloseTo(toucan.perDay * 7 - toucan.recipeCost);
+    const legendary = ideas.find((i) => i.name === "Legendary Shrine")!;
+    const wheat = (rates["Wheat Planted"] ?? 0) * (market.prices.Wheat ?? 0);
+    if (wheat > 0) expect(legendary.parts.find((p) => p.label.startsWith("Cultures"))!.perDay).toBeGreaterThanOrEqual(wheat - 1e-9);
+    expect(ideas.map((i) => i.netWeek)).toEqual([...ideas.map((i) => i.netWeek)].sort((a, b) => b - a));
+  });
+});

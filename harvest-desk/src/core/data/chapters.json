@@ -217,5 +217,20 @@
   "2026-10-05",
   "2026-11-02",
   "2027-01-04"
- ]
+ ],
+ "ticketShop": {
+  "Cave Dwellers": {
+   "Duende Hat": 9000,
+   "Straw House": 9000,
+   "Double Bed": 9000,
+   "Duende Monument": 4000,
+   "Gourmet Hourglass": 100,
+   "Ore Hourglass": 400,
+   "Timber Hourglass": 200,
+   "Blossom Hourglass": 200,
+   "Orchard Hourglass": 200,
+   "Fisher's Hourglass": 200,
+   "Harvest Hourglass": 200
+  }
+ }
 }

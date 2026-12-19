@@ -61,3 +61,20 @@ describe("Duende Hat", () => {
     expect(d.cost).toBe(0);
   });
 });
+
+describe("ticket pace and spending", () => {
+  it("measures tickets collected per day over the last week of readings", async () => {
+    const { ticketPace } = await import("../src/core/tickets");
+    const D = 86_400_000, t0 = Date.parse("2026-12-01T00:00:00Z");
+    const snaps = [0, 3, 6, 10].map((d) => ({ at: t0 + d * D, farmActivity: { "Duende Cap Collected": 1000 + d * 150 } }));
+    expect(ticketPace(snaps, "Duende Cap", t0 + 10 * D)!.perDay).toBeCloseTo(150);
+    expect(ticketPace(snaps, "Duende Cap", t0 + 10 * D)!.days).toBeCloseTo(7);
+    expect(ticketPace(snaps.slice(0, 1), "Duende Cap", t0)).toBeNull();
+  });
+
+  it("subtracts the chapter shop purchases priced in tickets", async () => {
+    const { ticketsSpent } = await import("../src/core/tickets");
+    const farm = { megastore: { purchases: { "Duende Monument": { chapter: "Cave Dwellers", count: 1 }, "Duende Pants": { chapter: "Cave Dwellers", count: 1 }, "Spa Hat": { chapter: "Salt Awakening", count: 1 } } } };
+    expect(ticketsSpent(farm as never, "Cave Dwellers").total).toBe(4000);
+  });
+});
