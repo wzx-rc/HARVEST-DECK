@@ -113,7 +113,7 @@ export function GoalCard({ state, compact = false, goal, sim }: { state: AppStat
               <span className="goal-what"><strong>Rice Rocket {g.rocket.from} → 3</strong><span className="dim">{g.rocket.points} points · riz 0,8× plus rapide · seulement en récoltant dès que c'est prêt</span></span>
               <strong className="pos">+{month(g.rocket.perDay)}<small>/mois</small></strong>
             </li></ul>
-            <p className="hint">D'ici là, tes points vont dans Money Tree.</p>
+            <p className="hint">À prendre avec tes prochains points.</p>
           </div>
         ) : null}
         {g.stock.length ? (
