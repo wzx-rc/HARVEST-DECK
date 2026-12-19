@@ -39,7 +39,7 @@ export function ShrinesView({ state }: { state: AppState }) {
         </p>
         {good.length ? (
           <ul className="moves">{good.map((i) => <IdeaRow key={i.name} i={i} rate={rate} />)}</ul>
-        ) : <p className="empty">Aucun shrine inactif ne serait rentable en ce moment.</p>}
+        ) : <p className="empty">Aucun shrine inactif ne serait rentable en ce moment, recettes déduites.</p>}
         {good.map((i) => <IdeaHow key={i.name + "-how"} i={i} days={days} />)}
       </section>
 
@@ -66,7 +66,7 @@ export function ShrinesView({ state }: { state: AppState }) {
         <p className="hint">
           Chaque shrine accélère une production : avec 1,35× de vitesse, un quart de ce que rapporte cette production (1 − 1/1,35) lui revient,
           tant que tu récoltes dès que c'est prêt. Le gain vient du revenu net mesuré de ta ferme (coûts déduits : graines, outils, nourriture).
-          Un shrine dure 7 jours et chaque semaine en plus coûte la même recette, comptée au prix du marché d'aujourd'hui.
+          Un shrine dure 7 jours (Legendary 24 h, Obsidian 14 jours, Trading 30 jours) et chaque prolongation coûte la même recette, comptée au prix du marché d'aujourd'hui.
         </p>
       </section>
     </>
@@ -79,7 +79,7 @@ function IdeaRow({ i, rate }: { i: ShrineIdea; rate: number }) {
       <span className="chip"><ItemImage name={i.name} fallback="lightning" size={26} /></span>
       <span className="t">
         <b>{i.name}</b>
-        <span title={i.effect}>{i.parts.map((p) => `${p.label.replace(/ \(.*\)$/, "")} ${signed(p.perDay)}/j`).join(" · ")} · recette {fl(i.recipeCost)}/sem.</span>
+        <span title={i.effect}>{i.parts.map((p) => `${p.label.replace(/ \(.*\)$/, "")} ${signed(p.perDay)}/j`).join(" · ")} · recette {fl(i.recipeCost)} {i.perWeek > 1 ? `toutes les ${nf(i.period / 3_600_000)} h` : `pour ${nf(i.period / 86_400_000)} j`}</span>
       </span>
       <span className="g">
         <b className="pos">{signed(i.netWeek)}<small> /sem.</small></b>
@@ -87,6 +87,13 @@ function IdeaRow({ i, rate }: { i: ShrineIdea; rate: number }) {
       </span>
     </li>
   );
+}
+
+/** "semaine", "jour"… for one recipe's duration. */
+function periodName(ms: number, n: number) {
+  const d = Math.round(ms / 86_400_000);
+  const w = d === 1 ? "jour" : d === 7 ? "semaine" : `période${d ? ` de ${d} j` : ""}`;
+  return n > 1 ? w.replace(/^(jour|semaine|période)/, "$1s") : w;
 }
 
 const n1 = (v: number) => (v >= 100 ? nf(v) : fmt(v, 1));
@@ -127,13 +134,13 @@ function IdeaHow({ i, days }: { i: ShrineIdea; days: number }) {
       <div className="how-sum" role="img" aria-label={`Gain ${fl(week)} moins recette ${fl(i.recipeCost)}`}>
         <div><span className="dim small">Gain sur 7 jours</span><b className="pos">{signed(week)}</b><span className="dim small">{signed(i.perDay)} × 7 jours</span></div>
         <span className="op">−</span>
-        <div><span className="dim small">Recette de la semaine</span><b className="neg">{fl(i.recipeCost)}</b>
-          <span className="dim small">{i.recipe.map((r) => `${r.qty} ${r.item} (${fmt(r.qty * r.price)})`).join(" + ")}</span></div>
+        <div><span className="dim small">Recettes de la semaine</span><b className="neg">{fl(i.recipeCost * i.perWeek)}</b>
+          <span className="dim small">{i.perWeek !== 1 ? `${fmt(i.perWeek, i.perWeek < 1 ? 2 : 0)} × ` : ""}{i.recipe.map((r) => `${r.qty} ${r.item} (${fmt(r.qty * r.price)})`).join(" + ")}</span></div>
         <span className="op">=</span>
         <div><span className="dim small">Bénéfice net</span><b className="gold">{signed(i.netWeek)}</b><span className="dim small">par semaine</span></div>
       </div>
       <ul className="how-cond">
-        <li><b>Shrine actif les 7 jours</b> : tu le poses, il tourne une semaine, puis tu repaies la recette pour prolonger.</li>
+        <li><b>Shrine actif toute la semaine</b> : une recette le fait tourner {i.perWeek > 1 ? `${nf(i.period / 3_600_000)} h, donc ${nf(i.perWeek)} recettes par semaine` : `${nf(i.period / 86_400_000)} jours`}.</li>
         {pace.length ? <li><b>Ton rythme moyen des {nf(days)} derniers jours</b> : {pace.join(", ")}. Si tu joues moins, le gain baisse d'autant.</li> : null}
         <li><b>+1 par action</b> : chaque parcelle récoltée, chaque fruit cueilli, chaque coupe et chaque minage donne 1 de plus{mults.length ? `, multiplié par la taille du nœud (${mults.join(", ")})` : ""}.</li>
         <li><b>Vendre le surplus</b> (ou t'en servir à la place d'un achat) : le gain n'existe que si ces ressources en plus partent au prix du marché d'aujourd'hui. Laissées en stock, elles ne rapportent rien. Taxe de vente du marché non déduite.</li>
@@ -160,7 +167,7 @@ function ShrineCard({ r, rate, now }: { r: ShrineRun; rate: number; now: number 
       </header>
       <div className="shrine-time">
         <div className="bar" aria-hidden="true"><i style={{ width: `${done * 100}%` }} /></div>
-        <span>Du {day(r.start)} au {day(r.end)} · {r.weeks} semaine{r.weeks > 1 ? "s" : ""} payée{r.weeks > 1 ? "s" : ""} · {left(r.end - now)}</span>
+        <span>Du {day(r.start)} au {day(r.end)} · {r.weeks} {periodName(r.period, r.weeks)} payé{r.weeks > 1 ? "s" : ""} · {left(r.end - now)}</span>
       </div>
       <dl className="shrine-rows">
         {r.parts.map((p) => (
@@ -174,7 +181,7 @@ function ShrineCard({ r, rate, now }: { r: ShrineRun; rate: number; now: number 
         <div><span className="dim small">Déjà gagné</span>
           <b className={r.netSoFar >= 0 ? "pos" : "neg"}>{signed(r.netSoFar)}</b><small className="usd">{usd(r.netSoFar * rate)}</small></div>
         <div><span className="dim small">Rentabilisé après</span>
-          <b>{r.perDay > 0 ? `${fmt(r.recipeCost / r.perDay, 1)} j` : "jamais"}</b><small className="usd">par semaine payée</small></div>
+          <b>{r.perDay > 0 ? `${fmt(r.recipeCost / r.perDay, 1)} j` : "jamais"}</b><small className="usd">par recette payée</small></div>
       </div>
     </section>
   );

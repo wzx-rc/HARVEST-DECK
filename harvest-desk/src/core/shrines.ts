@@ -9,6 +9,9 @@ import type { Farm, Placed } from "./farm";
  * 1 − 1/speed, assuming you collect as soon as it is ready.
  */
 export const SHRINE_WEEK = 7 * 86_400_000;
+/** How long one recipe keeps a shrine running (collectibleBuilt.ts → EXPIRY_COOLDOWNS): 7 days, with exceptions. */
+export const SHRINE_DURATION: Record<string, number> = { "Legendary Shrine": 86_400_000, "Obsidian Shrine": 14 * 86_400_000, "Trading Shrine": 30 * 86_400_000 };
+export const shrineDuration = (name: string) => SHRINE_DURATION[name] ?? SHRINE_WEEK;
 
 type Pick = (cat: CategoryKey, l: Line) => boolean;
 interface Target { label: string; cat: CategoryKey; pick?: Pick; speed: number }
@@ -135,6 +138,8 @@ export interface ShrineRun {
   end: number;
   /** Weeks paid: the first craft plus each extension. */
   weeks: number;
+  /** How long one recipe lasts, in ms. */
+  period: number;
   days: number;
   /** Days already behind it (≤ days). */
   elapsed: number;
@@ -162,8 +167,9 @@ export function shrineRuns(farm: Farm, report: Report, market: Market, now: numb
   for (const [name, def] of Object.entries(SHRINES)) {
     for (const p of placements(farm, name)) {
       if (!p.coordinates || p.removedAt || !p.createdAt) continue;
-      const start = p.createdAt, end = start + SHRINE_WEEK + (p.extendedMs ?? 0);
-      const weeks = Math.round((end - start) / SHRINE_WEEK);
+      const period = shrineDuration(name);
+      const start = p.createdAt, end = start + period + (p.extendedMs ?? 0);
+      const weeks = Math.round((end - start) / period);
       const parts: ShrinePart[] = def.targets.map((t) => {
         const c = report.categories[t.cat];
         const net = c.lines.filter((l) => !t.pick || t.pick(t.cat, l)).reduce((a, l) => a + l.net, 0);
@@ -180,7 +186,7 @@ export function shrineRuns(farm: Farm, report: Report, market: Market, now: numb
       // Weeks already paid for by now: the shrine was crafted, then extended while active.
       const cost = recipeCost * weeks;
       out.push({
-        name, effect: def.effect, start, end, weeks, days, elapsed, active: now < end, parts, perDay, recipeCost, cost,
+        name, effect: def.effect, start, end, weeks, period, days, elapsed, active: now < end, parts, perDay, recipeCost, cost,
         gainSoFar: perDay * elapsed, gainTotal: perDay * days, netSoFar: perDay * elapsed - cost, netTotal: perDay * days - cost,
       });
     }
@@ -194,10 +200,14 @@ export interface ShrineIdea {
   parts: ShrinePart[];
   /** FLOWER per day it would bring, at your measured pace. */
   perDay: number;
-  /** FLOWER for one week's recipe, at today's prices. */
+  /** FLOWER for one recipe, at today's prices. */
   recipeCost: number;
   recipe: { item: string; qty: number; price: number }[];
-  /** One week: gain minus the recipe. */
+  /** How long one recipe lasts, in ms. */
+  period: number;
+  /** Recipes paid over a week (7 for a 24 h shrine). */
+  perWeek: number;
+  /** One week: gain minus the recipes it takes. */
   netWeek: number;
 }
 
@@ -222,7 +232,8 @@ export function shrineIdeas(farm: Farm, report: Report, market: Market, now: num
     const perDay = parts.reduce((a, x) => a + x.perDay, 0);
     const recipeCost = recipeCostOf(def, market);
     const recipe = Object.entries(def.recipe).map(([item, qty]) => ({ item, qty, price: market.prices[item] ?? 0 }));
-    out.push({ name, effect: def.effect, parts, perDay, recipeCost, recipe, netWeek: perDay * 7 - recipeCost });
+    const period = shrineDuration(name), perWeek = SHRINE_WEEK / period;
+    out.push({ name, effect: def.effect, parts, perDay, recipeCost, recipe, period, perWeek, netWeek: perDay * 7 - recipeCost * perWeek });
   }
   return out.sort((a, b) => b.netWeek - a.netWeek);
 }
