@@ -143,3 +143,34 @@ export function verdict(plan: TicketPlan, owned: number, goal: number, costPer: 
   const v: Verdict = without >= need * 1.1 ? "easy" : without >= need ? "tight" : without + extra >= need ? "add" : "no";
   return { need, without, withAll: without + extra, verdict: v, missing: Math.max(0, need - without), toAdd: v === "add" ? toAdd : [] };
 }
+
+const SHOP = (chapters as { ticketShop?: Record<string, Record<string, number>> }).ticketShop ?? {};
+
+/**
+ * Tickets already spent in this chapter's shop, from the purchases the game records (megastore.purchases).
+ * The hourglasses are not recorded there, so they are not counted.
+ */
+export function ticketsSpent(farm: Farm, chapter: string): { total: number; items: { name: string; count: number; price: number }[] } {
+  const prices = SHOP[chapter] ?? {};
+  const bought = (farm as { megastore?: { purchases?: Record<string, { chapter?: string; count?: number }> } }).megastore?.purchases ?? {};
+  const items = Object.entries(bought)
+    .filter(([name, p]) => p.chapter === chapter && prices[name])
+    .map(([name, p]) => ({ name, count: Math.max(1, Number(p.count ?? 1)), price: prices[name] }));
+  return { total: items.reduce((a, x) => a + x.count * x.price, 0), items };
+}
+
+/**
+ * Tickets collected per day over the last `days` days, from the hourly readings of "<ticket> Collected"
+ * (deliveries and bounties: chores and the chapter track are not in that counter). Null below a day of readings.
+ */
+export function ticketPace(snaps: { at: number; farmActivity: Record<string, number> }[], ticket: string, now: number, days = 7):
+  { perDay: number; days: number } | null {
+  const key = `${ticket} Collected`;
+  const list = snaps.filter((s) => s.farmActivity?.[key] !== undefined && s.at <= now).sort((a, b) => a.at - b.at);
+  if (list.length < 2) return null;
+  const last = list[list.length - 1];
+  const first = list.find((s) => s.at >= last.at - days * DAY) ?? list[0];
+  const span = (last.at - first.at) / DAY;
+  if (span < 1) return null;
+  return { perDay: Math.max(0, (last.farmActivity[key] - first.farmActivity[key]) / span), days: span };
+}

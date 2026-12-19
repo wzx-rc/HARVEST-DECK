@@ -24,15 +24,15 @@ export function MarketView({ state }: { state: AppState }) {
   const weak = sell.filter((d) => d.perDay >= 1e-6);
   const sellList = (sellMode === "free" ? free : weak).slice(0, 5);
   const buyList = buy.slice(0, moreBuy ? 12 : 5);
-  const top5 = buy.slice(0, 5);
+  const top3 = buy.slice(0, 3);
 
   return (
     <>
       <div className="kpis">
         <div className="kpi">
-          <div className="l">Les 5 achats conseillés</div>
-          <div className="v">{usd(top5.reduce((a, d) => a + d.price, 0) * rate)}</div>
-          <div className="d">+{usd(top5.reduce((a, d) => a + d.perDay, 0) * MONTH * rate)} par mois</div>
+          <div className="l">Tes 3 achats prioritaires</div>
+          <div className="v">{usd(top3.reduce((a, d) => a + d.price, 0) * rate)}</div>
+          <div className="d">{top3.map((d) => d.name).join(", ") || "rien pour l'instant"} · +{usd(top3.reduce((a, d) => a + d.perDay, 0) * MONTH * rate)} par mois</div>
         </div>
         <div className="kpi">
           <div className="l">Ventes sans perte de revenu</div>

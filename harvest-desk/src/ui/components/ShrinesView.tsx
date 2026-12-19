@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Engine, dailyRates } from "../../core/engine";
-import { shrineRuns, type ShrineRun } from "../../core/shrines";
+import { UNPRICED_SHRINES, shrineIdeas, shrineRuns, type ShrineIdea, type ShrineRun } from "../../core/shrines";
 import type { AppState } from "../../shared/types";
 import { ItemImage } from "../ItemImage";
 import { fmt, nf } from "../format";
@@ -20,15 +20,36 @@ export function ShrinesView({ state }: { state: AppState }) {
   const farm = state.farm!, market = state.market!;
   const rate = market.flowerUsd;
   const now = state.fetchedAt ? Date.parse(state.fetchedAt) : Date.now();
-  const runs = useMemo(() => {
-    const report = new Engine(farm, dailyRates(state.snapshots).rates, market).report();
-    return shrineRuns(farm, report, market, now);
+  const { runs, ideas } = useMemo(() => {
+    const { rates } = dailyRates(state.snapshots);
+    const report = new Engine(farm, rates, market).report();
+    return { runs: shrineRuns(farm, report, market, now, rates), ideas: shrineIdeas(farm, report, market, now, rates) };
   }, [farm, market, state.snapshots, now]);
   const sum = (f: (r: ShrineRun) => number) => runs.reduce((a, r) => a + f(r), 0);
   const active = runs.filter((r) => r.active);
 
+  const running = new Set(active.map((r) => r.name));
+  const good = ideas.filter((i) => i.netWeek > 0.5), weak = ideas.filter((i) => i.netWeek <= 0.5);
+  const unpriced = Object.entries(UNPRICED_SHRINES).filter(([n]) => !running.has(n));
+
   return (
     <>
+      <section className="card" aria-labelledby="h-ideas">
+        <h2 id="h-ideas">À activer</h2>
+        <p className="hint">
+          Les shrines qui ne tournent pas en ce moment, chiffrés sur une semaine à ton rythme actuel, recette de la semaine déduite au prix du marché.
+        </p>
+        {good.length ? (
+          <ul className="moves">{good.map((i) => <IdeaRow key={i.name} i={i} rate={rate} />)}</ul>
+        ) : <p className="empty">Aucun shrine inactif ne serait rentable en ce moment.</p>}
+        {weak.length ? (
+          <p className="foot">Pas rentables pour toi : {weak.map((i) => `${i.name} (${signed(i.netWeek)} par semaine)`).join(", ")}.</p>
+        ) : null}
+        {unpriced.length ? (
+          <p className="foot">Non chiffrés, à juger toi-même : {unpriced.map(([n, e]) => `${n} (${e.charAt(0).toLowerCase() + e.slice(1)})`).join(", ")}.</p>
+        ) : null}
+      </section>
+
       <div className="kpis">
         <div className="kpi"><div className="l">Bilan sur leur durée</div>
           <div className={"v " + (sum((r) => r.netTotal) >= 0 ? "gold" : "neg")}>{signed(sum((r) => r.netTotal))}<Usd v={sum((r) => r.netTotal) * rate} /></div>
@@ -56,6 +77,22 @@ export function ShrinesView({ state }: { state: AppState }) {
         </p>
       </section>
     </>
+  );
+}
+
+function IdeaRow({ i, rate }: { i: ShrineIdea; rate: number }) {
+  return (
+    <li className="move deal">
+      <span className="chip"><ItemImage name={i.name} fallback="lightning" size={26} /></span>
+      <span className="t">
+        <b>{i.name}</b>
+        <span title={i.effect}>{i.parts.map((p) => `${p.label.replace(/ \(.*\)$/, "")} ${signed(p.perDay)}/j`).join(" · ")} · recette {fl(i.recipeCost)}/sem.</span>
+      </span>
+      <span className="g">
+        <b className="pos">{signed(i.netWeek)}<small> /sem.</small></b>
+        <span>{usd(i.netWeek * rate)} par semaine</span>
+      </span>
+    </li>
   );
 }
 

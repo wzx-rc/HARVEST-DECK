@@ -34,6 +34,9 @@ export function DeliveriesView({ state }: { state: AppState }) {
 
   return (
     <>
+      <TicketGoal farm={farm} now={now} npcs={ticketNpcs} rate={rate} off={off} snapshots={state.snapshots}
+        skipObsidian={skipObsidian} setSkipObsidian={setSkipObsidian} chores70={chores70} setChores70={setChores70} />
+
       <div className="kpis">
         <div className="kpi">
           <div className="l">Saison en cours</div>
@@ -88,9 +91,6 @@ export function DeliveriesView({ state }: { state: AppState }) {
       </div>
 
       <BountyBoard farm={farm} market={market} now={now} skipObsidian={skipObsidian} deliveryPerTicket={dayTickets ? dayCost / dayTickets : avgPerTicket} />
-
-      <TicketGoal farm={farm} now={now} npcs={ticketNpcs} rate={rate} off={off}
-        skipObsidian={skipObsidian} setSkipObsidian={setSkipObsidian} chores70={chores70} setChores70={setChores70} />
 
       <section className="card stat" aria-labelledby="h-paid">
         <h2 id="h-paid">Livraisons payées</h2>

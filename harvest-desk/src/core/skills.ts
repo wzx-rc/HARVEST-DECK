@@ -420,12 +420,13 @@ export interface SkillAnalysis {
   topUp: Plan;
   reset: { freeAt: number; gems: number };
   /** Ascension Shards: mined (3 per crystal), spent on ranks now, and left if the game reports them. */
-  shards: { mined: number; spent: number; held: number; known: boolean };
+  shards: { mined: number; spent: number; held: number; known: boolean; ahead: number };
 }
 
 const DAY = 86_400_000;
 
-export function analyseSkills(farm: Farm, rates: Rates, market: Market): SkillAnalysis {
+/** `crystalsAhead`: Ascension Crystals not mined yet, counted as 3 more shards each for the plan without reset. */
+export function analyseSkills(farm: Farm, rates: Rates, market: Market, crystalsAhead = 0): SkillAnalysis {
   const values = valueSkills(farm, rates, market);
   const owned: Record<string, number> = {};
   for (const [n, r] of Object.entries(farm.bumpkin?.skills ?? {})) if (DEF.has(n) && r > 0) owned[n] = Math.min(Math.floor(r), DEF.get(n)!.maxLevel);
@@ -441,10 +442,11 @@ export function analyseSkills(farm: Farm, rates: Rates, market: Market): SkillAn
   const held = inv !== undefined ? Number(inv) : Math.max(0, mined - spent);
   // After a reset everything comes back: the ideal tree starts from nothing, with every point and shard.
   const proposed = bestTree(values, Math.max(earned, used), {}, held + spent);
-  const topUp = bestTree(values, Math.max(earned, used), owned, held + spent);
+  const ahead = Math.max(0, Math.floor(crystalsAhead)) * SHARDS_PER_CRYSTAL;
+  const topUp = bestTree(values, Math.max(earned, used), owned, held + spent + ahead);
   const b = farm.bumpkin ?? {};
   return {
-    values, earned, used, shards: { mined, spent, held, known: inv !== undefined },
+    values, earned, used, shards: { mined, spent, held, known: inv !== undefined, ahead },
     current: { ranks: owned, points: used, shards: spent, value: valueOf(owned) },
     proposed, topUp,
     reset: { freeAt: (b.previousFreeSkillResetAt ?? 0) + 180 * DAY, gems: 200 * 2 ** (b.paidSkillResets ?? 0) },

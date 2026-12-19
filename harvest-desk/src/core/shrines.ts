@@ -1,4 +1,4 @@
-import type { CategoryKey, Line, Market, Report } from "./engine";
+import type { CategoryKey, Line, Market, Rates, Report } from "./engine";
 import type { Farm, Placed } from "./farm";
 
 /**
@@ -12,11 +12,42 @@ export const SHRINE_WEEK = 7 * 86_400_000;
 
 type Pick = (cat: CategoryKey, l: Line) => boolean;
 interface Target { label: string; cat: CategoryKey; pick?: Pick; speed: number }
-export interface ShrineDef { effect: string; recipe: Record<string, number>; targets: Target[]; /** Feed saved on these animal lines (Collie: ×0.95). */ feedSave?: { lines: string[]; m: number } }
+export interface ShrineDef {
+  effect: string; recipe: Record<string, number>; targets: Target[];
+  /** Feed saved on these animal lines (Collie: ×0.95). */ feedSave?: { lines: string[]; m: number };
+  /** Gains that are not a speed: Legendary Shrine's +1 per harvest. */ yields?: (c: YieldContext) => ShrinePart[];
+}
+export interface YieldContext { farm: Farm; report: Report; rates: Rates; market: Market }
 
 const SPEED = 1.35;
 const isMachine = (l: Line) => l.key.startsWith("machine");
 const lineIs = (...keys: string[]): Pick => (_c, l) => keys.includes(l.key);
+const rate = (r: Rates, k: string) => Math.max(0, r[k] ?? 0);
+
+/**
+ * Legendary Shrine: +1 on each plot harvest (harvest.ts), fruit pick (fruitHarvested.ts), tree chop and stone mined,
+ * the last two before the node's multiplier (chop.ts, stoneMine.ts). Flowers and the 2× cooking are not priced.
+ */
+function legendaryYields({ farm, report, rates, market }: YieldContext): ShrinePart[] {
+  const price = (k: string) => market.prices[k] ?? 0;
+  const crops = report.categories.crops.lines.filter((l) => !isMachine(l))
+    .reduce((a, l) => a + rate(rates, `${l.key} Planted`) * price(l.key), 0);
+  const fruits = report.categories.fruits.lines.reduce((a, l) => a + rate(rates, `${l.key} Harvested`) * price(l.key), 0);
+  const kinds = (nodes: Record<string, { name?: string; multiplier?: number }> | undefined, base: string) => {
+    const m = new Map<string, number>([[base, 1]]);
+    for (const n of Object.values(nodes ?? {})) m.set(n.name ?? base, n.multiplier ?? 1);
+    return m;
+  };
+  let wood = 0, stone = 0;
+  for (const [name, mult] of kinds(farm.trees, "Tree")) wood += rate(rates, `${name === "Tree" ? "Basic Tree" : name} Chopped`) * mult;
+  for (const [name, mult] of kinds(farm.stones, "Stone Rock")) stone += rate(rates, `${name} Mined`) * mult;
+  return [
+    { label: "Cultures (+1 par parcelle)", perDay: crops },
+    { label: "Fruits (+1 par récolte)", perDay: fruits },
+    { label: "Bois (+1 par coupe)", perDay: wood * price("Wood") },
+    { label: "Pierre (+1 par minage)", perDay: stone * price("Stone") },
+  ].filter((p) => p.perDay > 0.005);
+}
 
 export const SHRINES: Record<string, ShrineDef> = {
   "Sparrow Shrine": {
@@ -58,6 +89,39 @@ export const SHRINES: Record<string, ShrineDef> = {
       { label: "Crop Machine", cat: "crops", pick: (_c, l) => l.key.startsWith("machine:"), speed: 1 / 0.9 },
     ],
   },
+  "Toucan Shrine": {
+    effect: "Fruits 1,35× plus rapides",
+    recipe: { Acorn: 15, "Heart leaf": 10, "Frost Pebble": 10 },
+    targets: [{ label: "Fruits", cat: "fruits", speed: SPEED }],
+  },
+  "Bantam Shrine": {
+    effect: "Poules dorment 1,35× moins, −5 % de nourriture",
+    recipe: { Acorn: 15, Ruffroot: 10, Dewberry: 10 },
+    targets: [{ label: "Poules", cat: "animals", pick: lineIs("Chicken"), speed: SPEED }],
+    feedSave: { lines: ["Chicken"], m: 0.95 },
+  },
+  "Bear Shrine": {
+    effect: "Miel +0,5 de vitesse de production, +20 % d'essaims",
+    recipe: { Acorn: 15, "Chewed Bone": 10, Ruffroot: 10 },
+    targets: [{ label: "Miel", cat: "honey", speed: 1.5 }],
+  },
+  "Legendary Shrine": {
+    effect: "+1 par récolte : cultures, fruits, bois, pierre, fleurs ; cuisine 2× plus rapide",
+    recipe: { Obsidian: 1, Moonfur: 10, Acorn: 15 },
+    targets: [],
+    yields: legendaryYields,
+  },
+};
+
+/** Shrines the app cannot price on this farm, with what they do. */
+export const UNPRICED_SHRINES: Record<string, string> = {
+  "Boar Shrine": "Cuisine 1,25× plus rapide",
+  "Moth Shrine": "Fleurs 1,35× plus rapides, 20 % de chance de +1 fleur",
+  "Stag Shrine": "Pétrole 1,35× plus rapide, +15 pétrole tous les 3 forages",
+  "Fox Shrine": "Crafting Box 1,35× plus rapide, 10 % de chance de fabrication instantanée",
+  "Hound Shrine": "+100 XP de pet par demande de nourriture",
+  "Trading Shrine": "Taxe de vente des ressources −2,5 %",
+  "Obsidian Shrine": "Récolte, plantation et engrais en masse (confort, pas de gain)",
 };
 
 export interface ShrinePart { label: string; perDay: number }
@@ -88,7 +152,9 @@ const placements = (farm: Farm, name: string): (Placed & { createdAt?: number; e
   [farm.collectibles?.[name], farm.home?.collectibles?.[name], farm.interior?.ground?.collectibles?.[name], farm.interior?.level_one?.collectibles?.[name]]
     .flatMap((l) => (l ?? []) as never[]);
 
-export function shrineRuns(farm: Farm, report: Report, market: Market, now: number): ShrineRun[] {
+const recipeCostOf = (def: ShrineDef, market: Market) => Object.entries(def.recipe).reduce((a, [k, n]) => a + n * (market.prices[k] ?? 0), 0);
+
+export function shrineRuns(farm: Farm, report: Report, market: Market, now: number, rates: Rates = {}): ShrineRun[] {
   const out: ShrineRun[] = [];
   for (const [name, def] of Object.entries(SHRINES)) {
     for (const p of placements(farm, name)) {
@@ -104,8 +170,9 @@ export function shrineRuns(farm: Farm, report: Report, market: Market, now: numb
         const feed = report.categories.animals.lines.filter((l) => def.feedSave!.lines.includes(l.key)).reduce((a, l) => a + l.cost, 0);
         if (feed > 0) parts.push({ label: "Nourriture économisée", perDay: (feed / def.feedSave.m) * (1 - def.feedSave.m) });
       }
+      if (def.yields) parts.push(...def.yields({ farm, report, rates, market }));
       const perDay = parts.reduce((a, x) => a + x.perDay, 0);
-      const recipeCost = Object.entries(def.recipe).reduce((a, [k, n]) => a + n * (market.prices[k] ?? 0), 0);
+      const recipeCost = recipeCostOf(def, market);
       const days = (end - start) / 86_400_000, elapsed = Math.min(days, Math.max(0, (now - start) / 86_400_000));
       // Weeks already paid for by now: the shrine was crafted, then extended while active.
       const cost = recipeCost * weeks;
@@ -116,4 +183,41 @@ export function shrineRuns(farm: Farm, report: Report, market: Market, now: numb
     }
   }
   return out.sort((a, b) => b.netTotal - a.netTotal);
+}
+
+export interface ShrineIdea {
+  name: string;
+  effect: string;
+  parts: ShrinePart[];
+  /** FLOWER per day it would bring, at your measured pace. */
+  perDay: number;
+  /** FLOWER for one week's recipe, at today's prices. */
+  recipeCost: number;
+  /** One week: gain minus the recipe. */
+  netWeek: number;
+}
+
+/**
+ * Shrines that are not running now, priced for one week. Speed shrines: measured activity does not include them,
+ * so a 1.35× speed adds 35 % of the lines' net income (if you collect as soon as it is ready).
+ */
+export function shrineIdeas(farm: Farm, report: Report, market: Market, now: number, rates: Rates): ShrineIdea[] {
+  const running = new Set(shrineRuns(farm, report, market, now, rates).filter((r) => r.active).map((r) => r.name));
+  const out: ShrineIdea[] = [];
+  for (const [name, def] of Object.entries(SHRINES)) {
+    if (running.has(name)) continue;
+    const parts: ShrinePart[] = def.targets.map((t) => {
+      const net = report.categories[t.cat].lines.filter((l) => !t.pick || t.pick(t.cat, l)).reduce((a, l) => a + l.net, 0);
+      return { label: t.label, perDay: net * (t.speed - 1) };
+    });
+    if (def.feedSave) {
+      const feed = report.categories.animals.lines.filter((l) => def.feedSave!.lines.includes(l.key)).reduce((a, l) => a + l.cost, 0);
+      if (feed > 0) parts.push({ label: "Nourriture économisée", perDay: feed * (1 - def.feedSave.m) });
+    }
+    if (def.yields) parts.push(...def.yields({ farm, report, rates, market }));
+    const perDay = parts.reduce((a, x) => a + x.perDay, 0);
+    const recipeCost = recipeCostOf(def, market);
+    out.push({ name, effect: def.effect, parts, perDay, recipeCost, netWeek: perDay * 7 - recipeCost });
+  }
+  return out.sort((a, b) => b.netWeek - a.netWeek);
 }
