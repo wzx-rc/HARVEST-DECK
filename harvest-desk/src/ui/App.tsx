@@ -3,6 +3,7 @@ import { DeliveriesView } from "./components/DeliveriesView";
 import { FarmValueView } from "./components/FarmValueView";
 import { ProcsView } from "./components/ProcsView";
 import { TimersView } from "./components/TimersView";
+import { PricesView } from "./components/PricesView";
 import { GrowthCurve } from "./components/GrowthCurve";
 import { LedgerView } from "./components/LedgerView";
 import { MarketView } from "./components/MarketView";
@@ -10,7 +11,7 @@ import { NftActivityView } from "./components/NftActivityView";
 import { YakamonView } from "./components/YakamonView";
 import { GoalCard, simStep } from "./components/GoalCard";
 import { riceGoal } from "../core/combo";
-import { dailyRates } from "../core/engine";
+import { farmRates } from "../core/catchup";
 import { Kpis } from "./components/Kpis";
 import { MineralsCard } from "./components/MineralsCard";
 import { PaybackCard } from "./components/PaybackCard";
@@ -53,6 +54,7 @@ export function App() {
           {current === "settings" ? <SettingsView state={state} onImport={importHistory} />
             : current === "yakamon" ? <YakamonView />
             : !ready ? null
+            : current === "prices" ? <PricesView state={state} />
             : current === "timers" ? <TimersView state={state} />
             : current === "value" ? <FarmValueView state={state} />
             : current === "procs" ? <ProcsView state={state} />
@@ -100,7 +102,7 @@ function Dashboard({ state }: { state: AppState }) {
   const toggle = (id: string) => setOn((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const sc = useScenario(farm, snaps, market, model, on, cash);
   const baseTotal = model.base.net * model.usd;
-  const goal = useMemo(() => riceGoal(farm, dailyRates(snaps).rates, market), [farm, snaps, market]);
+  const goal = useMemo(() => riceGoal(farm, farmRates(snaps, farm).rates, market), [farm, snaps, market]);
   const [goalOn, setGoalOn] = usePersisted<boolean>("goal.sim", false);
   const [goalHarvests, setGoalHarvests] = usePersisted<number>("goal.harvests", 4);
   const goalUsd = goalOn ? simStep(goal, goalHarvests).perDay * model.usd : 0;
@@ -110,7 +112,7 @@ function Dashboard({ state }: { state: AppState }) {
       <Kpis total={sc.total + goalUsd} base={baseTotal} goal={goalUsd} />
       <GoalCard state={state} goal={goal} sim={{ on: goalOn, setOn: setGoalOn, harvests: goalHarvests, setHarvests: setGoalHarvests }} />
       <div className="grid">
-        <RevenueCard values={sc.cat} baseValues={model.baseCat} total={sc.total} base={baseTotal}
+        <RevenueCard boosted={model.boosted} values={sc.cat} baseValues={model.baseCat} total={sc.total} base={baseTotal}
           scale={Math.max(model.ceiling, sc.total, 0.01)} days={model.days} subtitles={model.subtitles} cash={cash} setCash={setCash} />
         <Simulator results={model.results} on={on} toggle={toggle} rate={model.usd} />
       </div>

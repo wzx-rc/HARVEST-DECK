@@ -12,6 +12,8 @@ import type { AppState, ManualEntry, ManualNft, Settings, Snapshot, WidgetConfig
 import { mergeRemoteReads, parseRemoteReads, updateProcs, type ProcLog } from "../src/core/procs";
 import { farmTimers, TIMER_FAMILIES, TIMER_GROUPS, type TimerGroup } from "../src/core/timers";
 import { SflClient, cleanKey, farmFromDump, trimActivity } from "./sfl";
+import { ownedSpeed } from "../src/core/catchup";
+import { trackedPrices } from "../src/core/resourcePrices";
 import { installCrashHandlers, log, logDir, setSecrets } from "./log";
 
 // Same data folder for `npm start` and the installed app (the installer may rename the app).
@@ -155,8 +157,10 @@ function addSnapshot(s: Snapshot) {
 
 /** Stores what one farm reading tells: counters, ledger reading, delivery orders. */
 function record(at: number, farm: Farm & { farmActivity?: Record<string, number> }, market: Market) {
-  const snapshots = addSnapshot({ at, mt: Number(farm.bumpkin?.skills?.["Money Tree"] ?? 0), farmActivity: trimActivity(farm.farmActivity ?? {}) });
+  const snapshots = addSnapshot({ at, mt: Number(farm.bumpkin?.skills?.["Money Tree"] ?? 0), own: ownedSpeed(farm), farmActivity: trimActivity(farm.farmActivity ?? {}) });
   const meta = metaOf(farm, at, market);
+  // Resource prices only for a live reading: imported dumps are read with today's market.
+  if (Date.now() - at < 3_600_000) meta.prices = trackedPrices(market);
   // NFT trades are read between the latest reading and this one, before thinning merges them.
   const prev = metas.reduce<FarmMeta | undefined>((p, m) => (m.at < at && (!p || m.at > p.at) ? m : p), undefined);
   if (prev && metas.every((m) => m.at <= at)) {
@@ -467,6 +471,7 @@ app.whenReady().then(() => {
     return publish({ nft: nftList() });
   });
   ipcMain.handle("yakamon:list", () => yakaList());
+  ipcMain.handle("prices:history", () => metas.filter((m) => m.prices && Object.keys(m.prices).length).map((m) => ({ at: m.at, prices: m.prices! })));
   ipcMain.handle("flower:history", () => metas.filter((m) => m.usd > 0).map((m) => ({ at: m.at, usd: m.usd })));
   ipcMain.handle("yakamon:data", () => {
     try { return parseYakaData(JSON.parse(readFileSync(join(yakaDir(), "data.json"), "utf8").replace(/^\uFEFF/, ""))); } catch { return {}; }

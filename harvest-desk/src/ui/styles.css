@@ -776,3 +776,17 @@ html.widget-mode #root{height:100%}
 .goal-box li.fert{align-items:flex-start}
 .goal-box li.fert .goal-what{gap:1px}
 .goal-step strong{white-space:nowrap}
+.prices .top2{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.prices .top2 .seg{margin-top:0;margin-left:auto}
+.price-list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-direction:column}
+.price-row{display:grid;grid-template-columns:220px minmax(0,1fr) 150px 80px;align-items:center;gap:16px;padding:8px 0;border-bottom:1px solid var(--line)}
+.price-row:last-child{border-bottom:0}
+.price-row.gap{margin-top:14px;border-top:1px solid var(--line-strong,var(--line))}
+.price-name{display:flex;align-items:center;gap:10px;font-size:14px;min-width:0}
+.price-name small{font-size:12px}
+.price-row .spark{width:100%;height:48px;display:block}
+.price-now{display:flex;flex-direction:column;align-items:flex-end;font-variant-numeric:tabular-nums}
+.price-now b{font-family:var(--display);font-size:15px}
+.price-now small{font-size:11.5px}
+.price-change{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+@media (max-width:900px){.price-row{grid-template-columns:150px minmax(0,1fr) 110px 64px;gap:10px}}

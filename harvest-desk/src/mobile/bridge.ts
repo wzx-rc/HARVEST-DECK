@@ -3,6 +3,7 @@
  * Built into ios/HarvestDesk/Resources/core.js by `npm run mobile:core`; exposes `globalThis.HD`.
  * Every function takes and returns JSON strings, so Swift only handles plain text.
  */
+import { farmRates } from "../core/catchup";
 import { dailyRates, Engine, type Market } from "../core/engine";
 import type { Farm } from "../core/farm";
 import { farmValue } from "../core/farmValue";
@@ -50,10 +51,11 @@ function procs(readsText: string, farmJson: string): string {
 
 /** Net per day by category, from counter snapshots ({at, farmActivity}[] oldest first). */
 function revenue(farmJson: string, marketJson: string, snapsJson: string): string {
-  const snaps = j<{ at: number; farmActivity: Record<string, number> }[]>(snapsJson);
-  const { rates, days } = dailyRates(snaps);
+  const snaps = j<{ at: number; own?: string[]; farmActivity: Record<string, number> }[]>(snapsJson);
+  const farm = farmOf(farmJson);
+  const { rates, days } = farmRates(snaps, farm);
   const m = j<Market>(marketJson);
-  const r = new Engine(farmOf(farmJson), rates, m).report();
+  const r = new Engine(farm, rates, m).report();
   return JSON.stringify({
     days, usd: m.flowerUsd, net: r.net, gross: r.gross, cost: r.cost,
     categories: Object.values(r.categories).map((c) => ({

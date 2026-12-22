@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { dailyRates } from "../../core/engine";
+import { farmRates } from "../../core/catchup";
 import { riceGoal, type RiceGoal } from "../../core/combo";
 import type { AppState } from "../../shared/types";
 import { ItemImage } from "../ItemImage";
@@ -21,7 +21,7 @@ export const simStep = (g: RiceGoal, harvests: number) => g.steps.find((s) => Ma
 
 export function GoalCard({ state, compact = false, goal, sim }: { state: AppState; compact?: boolean; goal?: RiceGoal; sim?: GoalSim }) {
   const farm = state.farm!, market = state.market!, rate = market.flowerUsd;
-  const own = useMemo(() => (goal ? null : riceGoal(farm, dailyRates(state.snapshots).rates, market)), [goal, farm, market, state.snapshots]);
+  const own = useMemo(() => (goal ? null : riceGoal(farm, farmRates(state.snapshots, farm).rates, market)), [goal, farm, market, state.snapshots]);
   const g = goal ?? own!;
   const picked = sim ? simStep(g, sim.harvests) : null;
   const month = (perDay: number) => usd(perDay * MONTH * rate);

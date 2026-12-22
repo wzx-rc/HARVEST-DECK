@@ -1,9 +1,10 @@
 import { Icon } from "../icons";
 
-export type View = "revenue" | "timers" | "value" | "procs" | "market" | "deliveries" | "skills" | "shrines" | "ledger" | "nft" | "yakamon" | "settings";
+export type View = "revenue" | "prices" | "timers" | "value" | "procs" | "market" | "deliveries" | "skills" | "shrines" | "ledger" | "nft" | "yakamon" | "settings";
 
 export const VIEWS: { v: View; label: string; icon: string }[] = [
   { v: "revenue", label: "Dashboard", icon: "revenue" },
+  { v: "prices", label: "Prix des ressources", icon: "trend" },
   { v: "timers", label: "Minuteurs", icon: "timers" },
   { v: "value", label: "Valeur de la ferme", icon: "coins" },
   { v: "procs", label: "Pops Money Tree", icon: "wood" },

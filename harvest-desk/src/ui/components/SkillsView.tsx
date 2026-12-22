@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { dailyRates } from "../../core/engine";
+import { farmRates } from "../../core/catchup";
 import { gemCost } from "../../core/gems";
 import { analyseSkills, pointsOf, shardsOf, type Plan, type SkillValue } from "../../core/skills";
 import type { AppState } from "../../shared/types";
@@ -32,7 +32,7 @@ export function SkillsView({ state }: { state: AppState }) {
   const farm = state.farm!, market = state.market!;
   const rate = market.flowerUsd;
   const [ahead, setAhead] = usePersisted("skills.crystalsAhead", 0);
-  const a = useMemo(() => analyseSkills(farm, dailyRates(state.snapshots).rates, market, ahead), [farm, market, state.snapshots, ahead]);
+  const a = useMemo(() => analyseSkills(farm, farmRates(state.snapshots, farm).rates, market, ahead), [farm, market, state.snapshots, ahead]);
   const [mode, setMode] = usePersisted<"topup" | "reset">("skills.mode", () => (a.topUp.value - a.current.value > 0.01 ? "topup" : "reset"));
   const now = state.fetchedAt ? Date.parse(state.fetchedAt) : Date.now();
   const free = Math.max(0, a.earned - a.used);

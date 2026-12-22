@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { farmRates } from "../../core/catchup";
 import { Engine, dailyRates } from "../../core/engine";
 import { shrineIdeas, shrineRuns, type ShrineIdea, type ShrineRun } from "../../core/shrines";
 import type { AppState } from "../../shared/types";
@@ -21,7 +22,7 @@ export function ShrinesView({ state }: { state: AppState }) {
   const rate = market.flowerUsd;
   const now = state.fetchedAt ? Date.parse(state.fetchedAt) : Date.now();
   const { runs, ideas, days } = useMemo(() => {
-    const { rates, days } = dailyRates(state.snapshots);
+    const { rates, days } = farmRates(state.snapshots, farm);
     const report = new Engine(farm, rates, market).report();
     return { runs: shrineRuns(farm, report, market, now, rates), ideas: shrineIdeas(farm, report, market, now, rates), days };
   }, [farm, market, state.snapshots, now]);
