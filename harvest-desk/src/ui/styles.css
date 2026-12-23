@@ -803,4 +803,4 @@ html.widget-mode #root{height:100%}
 .xp-name small{display:block}
 .nfttbl.xptbl td > span.xp-name{display:flex;color:inherit;font-size:13px;white-space:normal}
 .nfttbl.xptbl td:last-child{width:auto;padding:9px 8px;text-align:right}
-.goal-n-gap{display:inline-block;width:22px;flex:none}
+.goal-n-gap{display:inline-block;width:20px;flex:none}
