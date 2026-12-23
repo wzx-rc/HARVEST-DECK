@@ -29,7 +29,7 @@ export function InfernoView({ state }: { state: AppState }) {
   const spare = Math.max(0, x.obsidianPerDay * 7 - 1);
   const ssWeek = spare / OBSIDIAN_PER_SUNSTONE;
   const missing = best ? Math.max(0, best.price - x.sunstones) : 0;
-  const cheapUp = x.upgrades[0];
+  const bestUp = x.upgrades.find((u) => u.have >= 4);
 
   return (
     <>
@@ -56,7 +56,7 @@ export function InfernoView({ state }: { state: AppState }) {
           <p>
             <b>À prioriser : Buy {best.fr}</b> ({best.price} Sunstones, +{month(best.perDay!)}/mois){missing ? `, il te manque ${missing} Sunstones, soit ${missing * OBSIDIAN_PER_SUNSTONE} Obsidian à échanger (≈ ${fmt((missing * OBSIDIAN_PER_SUNSTONE) / Math.max(spare / 7, 0.01), 0)} jours de Lava Pits)` : ", tu peux l'acheter maintenant"}.
             {" "}Ton Obsidian : vends-en 1 par semaine ({fl(x.obsidianPrice)}), échange le reste en Sunstones (~{fmt(ssWeek, 1)} par semaine).
-            {" "}Les Upgrades ne produisent rien de plus (même total, un seul nœud) : à faire seulement quand tu n'as plus de place pour poser un nouveau nœud.
+            {bestUp ? ` Upgrade le plus rentable : ${bestUp.fr} (${bestUp.obsidian} Obsidian + ${nf(bestUp.coins)} coins, +${month(bestUp.perDay)}/mois), le meilleur usage par Obsidian.` : ""}
           </p>
         </div>
       ) : null}
@@ -80,15 +80,15 @@ export function InfernoView({ state }: { state: AppState }) {
       <section className="card" aria-labelledby="h-up">
         <h2 id="h-up">Upgrade : fusionner 4 nœuds en 1</h2>
         <p className="hint">
-          Même temps de repousse et même production (un nœud ×4), en un seul clic : ça libère 3 places sur l'île. Coût : Obsidian au prix de fabrication + coins au taux de la banque.
-          {cheapUp ? ` Le moins cher : ${cheapUp.fr} (${fl(cheapUp.cost)}).` : ""}
+          4 nœuds deviennent 1 nœud ×4 (même repousse) avec un bonus à chaque récolte : +0,5 au niveau 2, +2,5 au niveau 3 (soit +0,5 de plus que 4 nœuds niveau 2), et 3 places libérées.
+          Coût : Obsidian au prix de fabrication + coins au taux de la banque. Classés par temps de remboursement.
         </p>
         <ul className="sources xp-list">
           {x.upgrades.map((u) => (
             <li key={u.name}>
               <ItemImage name={u.name} fallback="pick" size={26} />
-              <span className="t"><b>{u.fr}</b> <span className="dim">4 {u.from} ({u.have} posés) · {u.obsidian} Obsidian · {nf(u.coins)} coins</span></span>
-              <span className="n"><b>{fl(u.cost)}</b> <span className={u.ready ? "pos" : "dim"}>· {u.ready ? "faisable" : u.have < 4 ? "pas assez de nœuds" : x.obsidian < u.obsidian ? "Obsidian manquante" : "coins manquants"}</span></span>
+              <span className="t"><b>{u.fr}</b> <span className="dim">4 {u.from} ({u.have} posés) · {u.obsidian} Obsidian · {nf(u.coins)} coins · +{fmt(u.bonus, 1)} par récolte, ~{fmt(u.harvests, 1)} récoltes/jour</span></span>
+              <span className="n"><b className="pos">+{month(u.perDay)}/mois</b> <span className="dim">· {fl(u.cost)} · remboursé en {u.payback < 3650 ? `${fmt(u.payback / 30.4, 0)} mois` : "plus de 10 ans"} ·</span> <span className={u.ready ? "pos" : "dim"}>{u.ready ? "faisable" : u.have < 4 ? "pas assez de nœuds" : x.obsidian < u.obsidian ? "Obsidian manquante" : "coins manquants"}</span></span>
             </li>
           ))}
         </ul>

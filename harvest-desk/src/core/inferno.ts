@@ -7,7 +7,8 @@ import { shrineRuns, type ShrineRun } from "./shrines";
  * "Inferno": what to do with Sunstones and Obsidian.
  * - Buy (buyResource.ts RESOURCE_NODE_PRICES): a new node for Sunstones, price + bought × increase.
  * - Upgrade (resources.ts ADVANCED_RESOURCES, upgradeRock.ts): 4 nodes + Obsidian + coins make one node
- *   worth 4 (RESOURCE_MULTIPLIER), with the same recovery time: same output, one tap, 3 spots freed.
+ *   worth 4 (RESOURCE_MULTIPLIER), same recovery time, plus a flat bonus on each harvest after the
+ *   multiplier (chop.ts, stoneMine.ts, ironMine.ts, mineGold.ts): tier 2 +0.5, tier 3 +2.5 (+0.5 over 4 tier 2).
  * - 3 Obsidian = 1 Sunstone (exchangeObsidian.ts OBSIDIAN_PRICE).
  */
 export const OBSIDIAN_PER_SUNSTONE = 3;
@@ -25,16 +26,28 @@ export const NODE_PRICES: Record<string, { price: number; increase: number; fr: 
   "Lava Pit": { price: 40, increase: 40, fr: "Lava Pit" },
 };
 
-export const UPGRADES: { name: string; fr: string; from: string; obsidian: number; coins: number; group: "trees" | "stones" | "iron" | "gold" }[] = [
-  { name: "Ancient Tree", fr: "Arbre ancien", from: "Tree", obsidian: 3, coins: 25_000, group: "trees" },
-  { name: "Sacred Tree", fr: "Arbre sacré", from: "Ancient Tree", obsidian: 5, coins: 50_000, group: "trees" },
-  { name: "Fused Stone Rock", fr: "Pierre fusionnée", from: "Stone Rock", obsidian: 5, coins: 50_000, group: "stones" },
-  { name: "Reinforced Stone Rock", fr: "Pierre renforcée", from: "Fused Stone Rock", obsidian: 10, coins: 100_000, group: "stones" },
-  { name: "Refined Iron Rock", fr: "Fer raffiné", from: "Iron Rock", obsidian: 10, coins: 100_000, group: "iron" },
-  { name: "Tempered Iron Rock", fr: "Fer trempé", from: "Refined Iron Rock", obsidian: 15, coins: 200_000, group: "iron" },
-  { name: "Pure Gold Rock", fr: "Or pur", from: "Gold Rock", obsidian: 15, coins: 200_000, group: "gold" },
-  { name: "Prime Gold Rock", fr: "Or suprême", from: "Pure Gold Rock", obsidian: 20, coins: 350_000, group: "gold" },
+type Group = "trees" | "stones" | "iron" | "gold";
+export const UPGRADES: { name: string; fr: string; from: string; obsidian: number; coins: number; group: Group; tier: 2 | 3 }[] = [
+  { name: "Ancient Tree", fr: "Arbre ancien", from: "Tree", obsidian: 3, coins: 25_000, group: "trees", tier: 2 },
+  { name: "Sacred Tree", fr: "Arbre sacré", from: "Ancient Tree", obsidian: 5, coins: 50_000, group: "trees", tier: 3 },
+  { name: "Fused Stone Rock", fr: "Pierre fusionnée", from: "Stone Rock", obsidian: 5, coins: 50_000, group: "stones", tier: 2 },
+  { name: "Reinforced Stone Rock", fr: "Pierre renforcée", from: "Fused Stone Rock", obsidian: 10, coins: 100_000, group: "stones", tier: 3 },
+  { name: "Refined Iron Rock", fr: "Fer raffiné", from: "Iron Rock", obsidian: 10, coins: 100_000, group: "iron", tier: 2 },
+  { name: "Tempered Iron Rock", fr: "Fer trempé", from: "Refined Iron Rock", obsidian: 15, coins: 200_000, group: "iron", tier: 3 },
+  { name: "Pure Gold Rock", fr: "Or pur", from: "Gold Rock", obsidian: 15, coins: 200_000, group: "gold", tier: 2 },
+  { name: "Prime Gold Rock", fr: "Or suprême", from: "Pure Gold Rock", obsidian: 20, coins: 350_000, group: "gold", tier: 3 },
 ];
+
+/** Resource each group yields and the activity counter of each node kind (farmActivity). */
+const RESOURCE: Record<Group, string> = { trees: "Wood", stones: "Stone", iron: "Iron", gold: "Gold" };
+const COUNTER: Record<string, string> = {
+  Tree: "Basic Tree Chopped", "Ancient Tree": "Ancient Tree Chopped", "Sacred Tree": "Sacred Tree Chopped",
+  "Stone Rock": "Stone Rock Mined", "Fused Stone Rock": "Fused Stone Rock Mined", "Reinforced Stone Rock": "Reinforced Stone Rock Mined",
+  "Iron Rock": "Iron Rock Mined", "Refined Iron Rock": "Refined Iron Rock Mined", "Tempered Iron Rock": "Tempered Iron Rock Mined",
+  "Gold Rock": "Gold Rock Mined", "Pure Gold Rock": "Pure Gold Rock Mined", "Prime Gold Rock": "Prime Gold Rock Mined",
+};
+/** Extra yield of each harvest of the merged node over the 4 it replaces. */
+const TIER_BONUS = { 2: 0.5, 3: 2.5 - 4 * 0.5 };
 
 const BASE_NAME: Record<string, string> = { trees: "Tree", stones: "Stone Rock", iron: "Iron Rock", gold: "Gold Rock" };
 
@@ -56,6 +69,12 @@ export interface UpgradeOption {
   /** FLOWER: Obsidian at its making cost, coins at the bank rate. */
   cost: number;
   ready: boolean;
+  /** Extra resource per harvest, harvests per day of one node, and the FLOWER per day it adds. */
+  bonus: number;
+  harvests: number;
+  perDay: number;
+  /** Days for the gain to pay the cost. */
+  payback: number;
 }
 
 export interface Inferno {
@@ -117,10 +136,17 @@ export function inferno(farm: Farm, rates: Rates, market: Market, now: number, r
 
   const obsidianCost = e.obsidianCost();
   const upgrades: UpgradeOption[] = UPGRADES.map((u) => {
-    const have = (nodesByName(farm, u.group)[u.from]?.count ?? 0);
+    const nodes = nodesByName(farm, u.group);
+    const have = nodes[u.from]?.count ?? 0;
     const cost = u.obsidian * obsidianCost + u.coins / COINS_PER_FLOWER;
-    return { ...u, have, cost, ready: have >= 4 && inv("Obsidian") >= u.obsidian && Number(farm.coins ?? 0) >= u.coins };
-  }).sort((a, b) => a.cost - b.cost);
+    // Harvests per day of one node: measured on the lower tier, else on the basic nodes of the group.
+    const per = (k: string) => (nodes[k]?.count ? Math.max(0, rates[COUNTER[k]] ?? 0) / nodes[k].count : 0);
+    const harvests = per(u.from) || per(BASE_NAME[u.group]);
+    const bonus = TIER_BONUS[u.tier];
+    const perDay = bonus * harvests * (market.prices[RESOURCE[u.group]] ?? 0);
+    return { ...u, have, cost, bonus, harvests, perDay, payback: perDay > 0 ? cost / perDay : Infinity,
+      ready: have >= 4 && inv("Obsidian") >= u.obsidian && Number(farm.coins ?? 0) >= u.coins };
+  }).sort((a, b) => a.payback - b.payback);
 
   return {
     sunstones, obsidian: inv("Obsidian"), obsidianPrice: market.prices["Obsidian"] ?? 0, obsidianCost,
