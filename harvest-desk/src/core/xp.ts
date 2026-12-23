@@ -8,6 +8,8 @@ import { type Farm, FarmView } from "./farm";
  */
 export interface Cookable { building: string; xp: number; sec: number; cake?: boolean; ing: Record<string, number> }
 export const COOKABLES = cookables as Record<string, Cookable>;
+/** Chapter Crop Week recipes (chapterCropWeek.ts): only cookable during their event week, gone after. */
+export const RETIRED = new Set(["Saltbite", "Crystal Cookie"]);
 
 // ---- Levels -----------------------------------------------------------------------------------
 
@@ -206,7 +208,7 @@ export function recipes(farm: Farm, market: Market, now: number, extra: string[]
   const nom = v.skill("Double Nom");
   const perBatch = 1 + (nom ? [1, 2, 3][nom - 1] : 0);
   return Object.entries(COOKABLES)
-    .filter(([, c]) => c.xp > 1)
+    .filter(([name, c]) => c.xp > 1 && !RETIRED.has(name))
     .map(([name, c]) => {
       const xp = boostedXp(name, c, list, faction.mul);
       const { cost, missing } = foodCost(name, market.prices);
