@@ -4,6 +4,7 @@ import { FarmValueView } from "./components/FarmValueView";
 import { ProcsView } from "./components/ProcsView";
 import { TimersView } from "./components/TimersView";
 import { PricesView } from "./components/PricesView";
+import { XpView } from "./components/XpView";
 import { GrowthCurve } from "./components/GrowthCurve";
 import { LedgerView } from "./components/LedgerView";
 import { MarketView } from "./components/MarketView";
@@ -61,6 +62,7 @@ export function App() {
             : current === "market" ? <MarketView state={state} />
             : current === "deliveries" ? <DeliveriesView state={state} />
             : current === "skills" ? <SkillsView state={state} />
+            : current === "xp" ? <XpView state={state} />
             : current === "shrines" ? <ShrinesView state={state} />
             : current === "ledger" ? <LedgerView state={state} onAdd={addEntry} onRemove={removeEntry} />
             : current === "nft" ? <NftActivityView state={state} onAdd={addNft} onEdit={editNft} onRemove={removeNft} />

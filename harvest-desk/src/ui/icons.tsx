@@ -145,6 +145,7 @@ const ICONS: Record<string, ReactElement> = {
       <circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2.5M9 2h6" />
     </g>
   ),
+  xp: <path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />,
   trend: <path d="M3 17l6-6 4 4 8-8M15 7h6v6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />,
   settings: (
     <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">

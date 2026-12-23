@@ -108,12 +108,12 @@ export function GoalCard({ state, compact = false, goal, sim }: { state: AppStat
         ) : null}
         {g.rocket ? (
           <div className="goal-box">
-            <h3>Skill à garder pour après le combo</h3>
+            <h3>Prochain skill : Rice Rocket</h3>
             <ul><li>
               <span className="goal-what"><strong>Rice Rocket {g.rocket.from} → 3</strong><span className="dim">{g.rocket.points} points · riz 0,8× plus rapide · seulement en récoltant dès que c'est prêt</span></span>
               <strong className="pos">+{month(g.rocket.perDay)}<small>/mois</small></strong>
             </li></ul>
-            <p className="hint">À prendre avec tes prochains points.</p>
+            <p className="hint">À prendre avec tes prochains points, en même temps que le Turbo Sprout (sans lui : +{month(g.rocket.alone)}/mois seulement).</p>
           </div>
         ) : null}
         {g.stock.length ? (
