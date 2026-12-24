@@ -93,7 +93,7 @@ export function SkillsView({ state }: { state: AppState }) {
       {rocket ? (
         <div className="banner next-skill">
           <p>
-            <b>Prochain skill : Rice Rocket {rocket.from} → 3</b> ({rocket.points} points et {rocket.points} éclats), à prendre en même temps que le Turbo Sprout :
+            <b>Prochain skill : Rice Rocket {rocket.from} → 3</b> ({rocket.points} points et {rocket.shards} éclats), à prendre en même temps que le Turbo Sprout :
             {" "}<b className="pos">+{usd(m(rocket.perDay))}/mois</b> avec le combo Turbo Sprout + Pharaoh Gnome, contre +{usd(m(rocket.alone))}/mois sans.
             {" "}Garde ces points jusque-là. Ensuite, s'il en reste : Tough Tree rang 3.
           </p>
