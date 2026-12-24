@@ -25,3 +25,16 @@ describe("inferno", () => {
     expect(x.upgrades[0].ready).toBe(true);
   });
 });
+
+import { infernoPlan } from "../src/core/inferno";
+describe("inferno plan", () => {
+  it("orders Ancient Tree, then the best buy, then Sacred Tree", () => {
+    const trees = Object.fromEntries([...Array(5)].map((_, i) => [`t${i}`, { name: "Tree", multiplier: 1 }]).concat([...Array(3)].map((_, i) => [`a${i}`, { name: "Ancient Tree", multiplier: 4, tier: 2 }])));
+    const farm = { inventory: { Obsidian: "3.11", Sunstone: "13" }, farmActivity: { "Tree Bought": 5, "Basic Tree Chopped": 0 }, coins: 60_000, trees } as unknown as Farm;
+    const x = inferno(farm, { "Basic Tree Chopped": 120, "Ancient Tree Chopped": 66 }, { ...market, prices: { ...market.prices } }, 0);
+    const plan = infernoPlan(x);
+    expect(plan[0].title).toBe("Upgrade Arbre ancien");
+    expect(plan[0].ready).toBe(true);
+    expect(plan.at(-1)!.title).toBe("Upgrade Arbre sacré");
+  });
+});

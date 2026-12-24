@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { farmRates } from "../../core/catchup";
-import { OBSIDIAN_PER_SUNSTONE, inferno } from "../../core/inferno";
+import { OBSIDIAN_PER_SUNSTONE, inferno, infernoPlan } from "../../core/inferno";
 import type { AppState } from "../../shared/types";
 import { ItemImage } from "../ItemImage";
 import { MONTH, fmt, nf, usd } from "../format";
@@ -25,11 +25,7 @@ export function InfernoView({ state }: { state: AppState }) {
 
   const priced = x.buys.filter((b) => b.perSunstone !== undefined && b.perDay! > 0);
   const top = priced.slice(0, 3);
-  const best = top[0];
-  const spare = Math.max(0, x.obsidianPerDay * 7 - 1);
-  const ssWeek = spare / OBSIDIAN_PER_SUNSTONE;
-  const missing = best ? Math.max(0, best.price - x.sunstones) : 0;
-  const bestUp = x.upgrades.find((u) => u.have >= 4);
+  const plan = infernoPlan(x);
 
   return (
     <>
@@ -51,14 +47,21 @@ export function InfernoView({ state }: { state: AppState }) {
         </div>
       </div>
 
-      {best ? (
-        <div className="banner next-skill">
-          <p>
-            <b>À prioriser : Buy {best.fr}</b> ({best.price} Sunstones, +{month(best.perDay!)}/mois){missing ? `, il te manque ${missing} Sunstones, soit ${missing * OBSIDIAN_PER_SUNSTONE} Obsidian à échanger (≈ ${fmt((missing * OBSIDIAN_PER_SUNSTONE) / Math.max(spare / 7, 0.01), 0)} jours de Lava Pits)` : ", tu peux l'acheter maintenant"}.
-            {" "}Ton Obsidian : vends-en 1 par semaine ({fl(x.obsidianPrice)}), échange le reste en Sunstones (~{fmt(ssWeek, 1)} par semaine).
-            {bestUp ? ` Upgrade le plus rentable : ${bestUp.fr} (${bestUp.obsidian} Obsidian + ${nf(bestUp.coins)} coins, +${month(bestUp.perDay)}/mois), le meilleur usage par Obsidian.` : ""}
-          </p>
-        </div>
+
+      {plan.length ? (
+        <section className="card objective" aria-labelledby="h-plan">
+          <h2 id="h-plan">Ordre conseillé</h2>
+          <ul className="sources xp-list">
+            {plan.map((p, i) => (
+              <li key={p.title}>
+                <span className="goal-n small">{i + 1}</span>
+                <span className="t"><b>{p.title}</b> <span className="dim">{p.detail}</span></span>
+                <span className="n">{p.perDay ? <b className="pos">+{month(p.perDay)}/mois</b> : null} <span className={p.ready ? "pos" : "dim"}>· {p.ready ? "faisable maintenant" : "pas encore"}</span></span>
+              </li>
+            ))}
+          </ul>
+          <p className="hint">Chaque semaine : vends 1 Obsidian (la limite), échange le reste en Sunstones (3 pour 1).</p>
+        </section>
       ) : null}
 
       <section className="card" aria-labelledby="h-buy">

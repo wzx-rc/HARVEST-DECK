@@ -154,3 +154,43 @@ export function inferno(farm: Farm, rates: Rates, market: Market, now: number, r
     buys, upgrades, shrines: shrineRuns(farm, r, market, now, rates).filter((s) => s.active),
   };
 }
+
+export interface PlanStep { title: string; detail: string; ready: boolean; perDay?: number }
+
+/**
+ * The order to follow: the upgrade that pays back fastest among those you have the nodes for
+ * (cheap in Obsidian), then the best node to buy, then the next upgrade of the same chain.
+ */
+export function infernoPlan(x: Inferno): PlanStep[] {
+  const steps: PlanStep[] = [];
+  const up = x.upgrades.find((u) => u.have >= 4 && u.perDay > 0);
+  if (up) {
+    steps.push({
+      title: `Upgrade ${up.fr}`,
+      detail: `${fmt2(x.obsidian)}/${up.obsidian} Obsidian · ${Math.round(x.coins).toLocaleString("fr-FR")}/${up.coins.toLocaleString("fr-FR")} coins · 4 ${up.from} sur ${up.have}`,
+      ready: x.obsidian >= up.obsidian && x.coins >= up.coins, perDay: up.perDay,
+    });
+  }
+  const buy = x.buys.find((b) => (b.perDay ?? 0) > 0);
+  if (buy) {
+    const obsAfter = Math.max(0, x.obsidian - (up && steps[0].ready ? up.obsidian : 0));
+    const missing = Math.max(0, buy.price - x.sunstones);
+    steps.push({
+      title: `Buy ${buy.fr}`,
+      detail: `${x.sunstones}/${buy.price} Sunstones${missing ? ` · il en manque ${missing}, soit ${missing * OBSIDIAN_PER_SUNSTONE} Obsidian à échanger (tu en as ${fmt2(obsAfter)} après l'étape d'avant)` : ""}`,
+      ready: missing === 0, perDay: buy.perDay,
+    });
+  }
+  const next = up && x.upgrades.find((u) => u.from === up.name);
+  if (next) {
+    const have = next.have + 1;
+    steps.push({
+      title: `Upgrade ${next.fr}`,
+      detail: `${Math.min(have, 4)}/4 ${next.from} (avec celui de l'étape 1) · ${next.obsidian} Obsidian · ${next.coins.toLocaleString("fr-FR")} coins`,
+      ready: false, perDay: next.perDay,
+    });
+  }
+  return steps;
+}
+
+const fmt2 = (v: number) => v.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
