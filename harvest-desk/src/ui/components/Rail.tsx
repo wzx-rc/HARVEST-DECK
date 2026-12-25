@@ -1,16 +1,19 @@
 import { Icon } from "../icons";
 
-export type View = "revenue" | "timers" | "value" | "procs" | "market" | "deliveries" | "skills" | "shrines" | "ledger" | "nft" | "yakamon" | "settings";
+export type View = "revenue" | "prices" | "timers" | "value" | "procs" | "market" | "deliveries" | "skills" | "xp" | "shrines" | "inferno" | "ledger" | "nft" | "yakamon" | "settings";
 
 export const VIEWS: { v: View; label: string; icon: string }[] = [
   { v: "revenue", label: "Dashboard", icon: "revenue" },
+  { v: "prices", label: "Prix des ressources", icon: "trend" },
   { v: "timers", label: "Minuteurs", icon: "timers" },
   { v: "value", label: "Valeur de la ferme", icon: "coins" },
   { v: "procs", label: "Pops Money Tree", icon: "wood" },
   { v: "market", label: "Marketplace", icon: "market" },
   { v: "deliveries", label: "Livraisons", icon: "delivery" },
   { v: "skills", label: "Skills", icon: "skills" },
+  { v: "xp", label: "XP", icon: "xp" },
   { v: "shrines", label: "Shrines", icon: "lightning" },
+  { v: "inferno", label: "Inferno", icon: "crim" },
   { v: "ledger", label: "Gains", icon: "ledger" },
   { v: "nft", label: "Activité NFT", icon: "nft" },
   { v: "yakamon", label: "Yakamon", icon: "image" },

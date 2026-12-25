@@ -7,7 +7,8 @@ import type { TimerGroup } from "../core/timers";
 import type { YakaData, YakaFile, YakaShot, YakaTab } from "../core/yakamon";
 
 /** `mt`: Money Tree rank at that reading (recorded since 19/12/2026). */
-export interface Snapshot { at: number; mt?: number; farmActivity: Record<string, number> }
+/** `own`: speed boosts owned at that reading (recorded since 22/12/2026). */
+export interface Snapshot { at: number; mt?: number; own?: string[]; farmActivity: Record<string, number> }
 
 export interface AppState {
   /** "demo" when running in a browser with example data. */
@@ -75,6 +76,7 @@ export interface HarvestBridge {
   yakaList(): Promise<YakaShot[]>;
   /** $ per FLOWER saved with each reading of the farm, oldest first. */
   flowerHistory(): Promise<{ at: number; usd: number }[]>;
+  priceHistory(): Promise<{ at: number; prices: Record<string, number> }[]>;
   /** Values read from the screenshots (yakamon/data.json). */
   yakaData(): Promise<YakaData>;
   yakaAdd(tab: YakaTab, files: YakaFile[]): Promise<YakaShot[]>;

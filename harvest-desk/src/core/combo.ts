@@ -22,7 +22,7 @@ export interface RiceGoal {
   /** Next NFTs worth adding on top of the combo (harvested as soon as ready), best first. */
   bonus: { name: string; price: number; perDay: number; wearable: boolean }[];
   /** Rice Rocket ranks to take once the combo is there (null when maxed). */
-  rocket: { from: number; points: number; perDay: number } | null;
+  rocket: { from: number; points: number; shards: number; perDay: number; alone: number } | null;
   /** Greenhouse fertilisers: stock, cheapest recipe and what one brings on a rice pot (FLOWER). */
   stock: Fertiliser[];
 }
@@ -78,7 +78,11 @@ export function riceGoal(farm: Farm, rates: Rates, market: Market): RiceGoal {
     .sort((a, b) => b.perDay - a.perDay);
   const rank = Math.min(view.skill("Rice Rocket"), 3);
   const riceNet = withGnome.categories.greenhouse.lines.find((l) => l.key === "Rice")?.net ?? 0;
-  const rocket = rank < 3 ? { from: rank, points: (3 - rank) * 2, perDay: 2 * riceNet * (ROCKET[rank] / ROCKET[3] - 1) } : null;
+  const riceToday = report({}).categories.greenhouse.lines.find((l) => l.key === "Rice")?.net ?? 0;
+  const speed = ROCKET[rank] / ROCKET[3] - 1;
+  // perDay: with the combo (Turbo doubles the harvests); alone: today, without Turbo Sprout nor Gnome.
+  // A tier 2 rank-up costs 3 points and 2 shards (bumpkinSkills.ts getSkillUpgradeCost).
+  const rocket = rank < 3 ? { from: rank, points: (3 - rank) * 3, shards: (3 - rank) * 2, perDay: 2 * riceNet * speed, alone: riceToday * speed } : null;
   // One fertiliser per rice harvest: Goodie adds 0.2 Rice; Glow cuts the grow by a fifth, so a fifth more harvests.
   const rice = market.prices["Rice"] ?? 0;
   const perHarvest = (rates["Rice Harvested"] ?? 0) > 0 ? (base > 0 ? (new Engine(farm, rates, market).report().categories.greenhouse.lines.find((l) => l.key === "Rice")?.net ?? 0) / rates["Rice Harvested"] : 0) : 0;

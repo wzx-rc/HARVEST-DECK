@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { dailyRates } from "../../core/engine";
+import { farmRates } from "../../core/catchup";
 import { riceGoal, type RiceGoal } from "../../core/combo";
 import type { AppState } from "../../shared/types";
 import { ItemImage } from "../ItemImage";
@@ -21,7 +21,7 @@ export const simStep = (g: RiceGoal, harvests: number) => g.steps.find((s) => Ma
 
 export function GoalCard({ state, compact = false, goal, sim }: { state: AppState; compact?: boolean; goal?: RiceGoal; sim?: GoalSim }) {
   const farm = state.farm!, market = state.market!, rate = market.flowerUsd;
-  const own = useMemo(() => (goal ? null : riceGoal(farm, dailyRates(state.snapshots).rates, market)), [goal, farm, market, state.snapshots]);
+  const own = useMemo(() => (goal ? null : riceGoal(farm, farmRates(state.snapshots, farm).rates, market)), [goal, farm, market, state.snapshots]);
   const g = goal ?? own!;
   const picked = sim ? simStep(g, sim.harvests) : null;
   const month = (perDay: number) => usd(perDay * MONTH * rate);
@@ -108,12 +108,12 @@ export function GoalCard({ state, compact = false, goal, sim }: { state: AppStat
         ) : null}
         {g.rocket ? (
           <div className="goal-box">
-            <h3>Skill à garder pour après le combo</h3>
+            <h3>Prochain skill : Rice Rocket</h3>
             <ul><li>
-              <span className="goal-what"><strong>Rice Rocket {g.rocket.from} → 3</strong><span className="dim">{g.rocket.points} points · riz 0,8× plus rapide · seulement en récoltant dès que c'est prêt</span></span>
+              <span className="goal-what"><strong>Rice Rocket {g.rocket.from} → 3</strong><span className="dim">{g.rocket.points} points + {g.rocket.shards} éclats · riz 0,8× plus rapide · seulement en récoltant dès que c'est prêt</span></span>
               <strong className="pos">+{month(g.rocket.perDay)}<small>/mois</small></strong>
             </li></ul>
-            <p className="hint">À prendre avec tes prochains points.</p>
+            <p className="hint">À prendre avec tes prochains points, en même temps que le Turbo Sprout (sans lui : +{month(g.rocket.alone)}/mois seulement).</p>
           </div>
         ) : null}
         {g.stock.length ? (

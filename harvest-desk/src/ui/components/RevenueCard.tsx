@@ -9,7 +9,7 @@ interface Props {
   cash: boolean; setCash: (v: boolean) => void;
 }
 
-export function RevenueCard({ values, baseValues, total, base, scale, days, subtitles, cash, setCash }: Props) {
+export function RevenueCard({ values, baseValues, total, base, scale, days, subtitles, cash, setCash, boosted = [] }: Props & { boosted?: string[] }) {
   return (
     <section className="card" aria-labelledby="h-rev">
       <div className="rev-head">
@@ -24,6 +24,7 @@ export function RevenueCard({ values, baseValues, total, base, scale, days, subt
           ? "Sans ce que ta ferme produit et consomme elle-même : chaque ligne montre ce qui part vraiment au marché."
           : "Net, après graines, nourriture, pioches et gems, tout compté au prix du marché."}
         {" "}Moyenne réelle sur {days >= 1.5 ? `${Math.round(days)} jours` : "moins de 2 jours"}.
+        {boosted.length ? ` ${boosted.join(" et ")} ${boosted.length > 1 ? "comptés" : "compté"} dès maintenant, comme s'il avait toujours été là (en récoltant dès que c'est prêt).` : ""}
       </p>
       <div className="hero" style={{ marginTop: 18 }}>
         <Ring values={values} total={total} base={base} scale={scale} />

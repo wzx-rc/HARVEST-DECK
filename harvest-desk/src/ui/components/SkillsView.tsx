@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { dailyRates } from "../../core/engine";
+import { farmRates } from "../../core/catchup";
+import { riceGoal } from "../../core/combo";
 import { gemCost } from "../../core/gems";
 import { analyseSkills, pointsOf, shardsOf, type Plan, type SkillValue } from "../../core/skills";
 import type { AppState } from "../../shared/types";
@@ -32,11 +33,12 @@ export function SkillsView({ state }: { state: AppState }) {
   const farm = state.farm!, market = state.market!;
   const rate = market.flowerUsd;
   const [ahead, setAhead] = usePersisted("skills.crystalsAhead", 0);
-  const a = useMemo(() => analyseSkills(farm, dailyRates(state.snapshots).rates, market, ahead), [farm, market, state.snapshots, ahead]);
+  const a = useMemo(() => analyseSkills(farm, farmRates(state.snapshots, farm).rates, market, ahead), [farm, market, state.snapshots, ahead]);
   const [mode, setMode] = usePersisted<"topup" | "reset">("skills.mode", () => (a.topUp.value - a.current.value > 0.01 ? "topup" : "reset"));
   const now = state.fetchedAt ? Date.parse(state.fetchedAt) : Date.now();
   const free = Math.max(0, a.earned - a.used);
   const m = (f: number) => f * MONTH * rate;
+  const rocket = useMemo(() => riceGoal(farm, farmRates(state.snapshots, farm).rates, market).rocket, [farm, market, state.snapshots]);
   const topGain = a.topUp.value - a.current.value;
   const resetGain = a.proposed.value - a.current.value;
   const resetExtra = a.proposed.value - a.topUp.value;
@@ -88,6 +90,15 @@ export function SkillsView({ state }: { state: AppState }) {
         </div>
       </div>
 
+      {rocket ? (
+        <div className="banner next-skill">
+          <p>
+            <b>Prochain skill : Rice Rocket {rocket.from} → 3</b> ({rocket.points} points et {rocket.shards} éclats), à prendre en même temps que le Turbo Sprout :
+            {" "}<b className="pos">+{usd(m(rocket.perDay))}/mois</b> avec le combo Turbo Sprout + Pharaoh Gnome, contre +{usd(m(rocket.alone))}/mois sans.
+            {" "}Garde ces points jusque-là. Ensuite, s'il en reste : Tough Tree rang 3.
+          </p>
+        </div>
+      ) : null}
       <div className="banner"><p>{verdict}</p></div>
 
       <section className="card" aria-labelledby="h-moves">

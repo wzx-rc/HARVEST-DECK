@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { dailyRates } from "../../core/engine";
+import { farmRates } from "../../core/catchup";
 import { buyDeals, sellDeals, type Deal } from "../../core/marketplace";
 import type { AppState } from "../../shared/types";
 import { Icon } from "../icons";
@@ -20,7 +20,7 @@ export function MarketView({ state }: { state: AppState }) {
   const rate = market.flowerUsd;
   const [buyOrder, setBuyOrder] = usePersisted<"gain" | "payback">("market.buyOrder", "gain");
   const { buy, sell } = useMemo(() => {
-    const { rates } = dailyRates(state.snapshots);
+    const { rates } = farmRates(state.snapshots, farm);
     // NFTs above MAX_BUY_USD are out of reach: left out of the buy list (Wzx's choice).
     const deals = buyDeals(farm, rates, market).filter((d) => d.price * market.flowerUsd <= MAX_BUY_USD);
     // Default: what each NFT adds per month; or the fastest to pay for itself.

@@ -17,6 +17,8 @@ export interface FarmMeta {
   delivered: Record<string, number>;
   /** Open marketplace listings and offers for NFTs, to price NFT trades exactly. */
   trades?: Record<string, MetaTrade>;
+  /** FLOWER price of the tracked resources at that reading (since 22/12/2026, live readings only). */
+  prices?: Record<string, number>;
   /** Buds are listed in `items` (readings before this field did not). */
   buds?: true;
 }
