@@ -17,6 +17,8 @@ export interface Market {
   prices: Record<string, number>;
   /** Floor price per NFT, in FLOWER. */
   nftFloors: Record<string, number>;
+  /** Best open buy offer per collectible, in FLOWER. */
+  nftOffers?: Record<string, number>;
   /** Latest sale of each wearable, in FLOWER (collectibles are in `prices`). */
   wearableSales?: Record<string, number>;
   /** Buds and pet NFTs by token id: floor, latest sale and best offer, in FLOWER. */
