@@ -30,6 +30,7 @@ const KEEP_DAYS = 35;
 const HOUR = 3_600_000;
 const MAX_ORDERS = 3000;
 /** Readings made every 10 minutes by the GitHub task (.github/workflows/money-tree.yml), app open or not. */
+const REMOTE_GLOBAL = process.env.HD_REMOTE_GLOBAL || "https://raw.githubusercontent.com/wzx-rc/HARVEST-DECK/procs-data/global.json";
 const REMOTE_READS = process.env.HD_REMOTE_READS || "https://raw.githubusercontent.com/wzx-rc/HARVEST-DECK/procs-data/reads.jsonl";
 const REMOTE_EVERY = HOUR;
 
@@ -472,6 +473,23 @@ app.whenReady().then(() => {
   });
   ipcMain.handle("yakamon:list", () => yakaList());
   ipcMain.handle("prices:history", () => metas.filter((m) => m.prices && Object.keys(m.prices).length).map((m) => ({ at: m.at, prices: m.prices! })));
+  ipcMain.handle("global:data", async () => {
+    // Fresh from GitHub when online, else the last copy kept on this computer.
+    try {
+      const res = await fetch(`${REMOTE_GLOBAL}?t=${Date.now()}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.days) {
+          // Merged with what this computer already has: a day counted once is never lost.
+          const old = readJson<{ days?: object; created?: object } | null>("global.json", null);
+          const merged = { days: { ...(old?.days ?? {}), ...data.days }, created: { ...(old?.created ?? {}), ...(data.created ?? {}) } };
+          writeJson("global.json", merged);
+          return merged;
+        }
+      } else log("info", "global", `HTTP ${res.status}`);
+    } catch (e) { log("info", "global", `unavailable: ${(e as Error).message}`); }
+    return readJson<unknown>("global.json", null);
+  });
   ipcMain.handle("flower:history", () => metas.filter((m) => m.usd > 0).map((m) => ({ at: m.at, usd: m.usd })));
   ipcMain.handle("yakamon:data", () => {
     try { return parseYakaData(JSON.parse(readFileSync(join(yakaDir(), "data.json"), "utf8").replace(/^\uFEFF/, ""))); } catch { return {}; }

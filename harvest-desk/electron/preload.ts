@@ -21,6 +21,7 @@ const bridge: HarvestBridge = {
   yakaList: () => ipcRenderer.invoke("yakamon:list"),
   flowerHistory: () => ipcRenderer.invoke("flower:history"),
   priceHistory: () => ipcRenderer.invoke("prices:history"),
+  globalData: () => ipcRenderer.invoke("global:data"),
   yakaData: () => ipcRenderer.invoke("yakamon:data"),
   yakaAdd: (tab, files) => ipcRenderer.invoke("yakamon:add", tab, files),
   yakaRemove: (id) => ipcRenderer.invoke("yakamon:remove", id),

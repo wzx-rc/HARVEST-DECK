@@ -1,3 +1,4 @@
+import type { GlobalData } from "../core/global";
 import type { ProcLog } from "../core/procs";
 import type { Farm, Order } from "../core/farm";
 import type { Market } from "../core/engine";
@@ -77,6 +78,8 @@ export interface HarvestBridge {
   /** $ per FLOWER saved with each reading of the farm, oldest first. */
   flowerHistory(): Promise<{ at: number; usd: number }[]>;
   priceHistory(): Promise<{ at: number; prices: Record<string, number> }[]>;
+  /** Daily counts of the whole game (players active, new farms), computed each night on GitHub. */
+  globalData(): Promise<GlobalData | null>;
   /** Values read from the screenshots (yakamon/data.json). */
   yakaData(): Promise<YakaData>;
   yakaAdd(tab: YakaTab, files: YakaFile[]): Promise<YakaShot[]>;
