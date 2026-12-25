@@ -19,6 +19,7 @@ import { MineralsCard } from "./components/MineralsCard";
 import { PaybackCard } from "./components/PaybackCard";
 import { Rail, viewLabel, type View } from "./components/Rail";
 import { RevenueCard } from "./components/RevenueCard";
+import { SalesCard } from "./components/SalesCard";
 import { SkillsView } from "./components/SkillsView";
 import { ShrinesView } from "./components/ShrinesView";
 import { SettingsView } from "./components/SettingsView";
@@ -120,6 +121,7 @@ function Dashboard({ state }: { state: AppState }) {
           scale={Math.max(model.ceiling, sc.total, 0.01)} days={model.days} subtitles={model.subtitles} cash={cash} setCash={setCash} rate={model.usd} />
         <Simulator results={model.results} on={on} toggle={toggle} rate={model.usd} />
       </div>
+      <SalesCard ledger={state.ledger} now={state.fetchedAt ? Date.parse(state.fetchedAt) : Date.now()} rate={model.usd} />
       <GrowthCurve base={baseTotal} total={sc.total} cost={sc.cost} />
       <div className="row3">
         <MineralsCard lines={model.base.categories.minerals.lines} rate={model.usd} />

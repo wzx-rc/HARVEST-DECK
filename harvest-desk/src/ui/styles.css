@@ -809,3 +809,7 @@ html.widget-mode #root{height:100%}
 .ring .fl-eq{margin-top:4px;font-size:13px}
 .leg .v .fl-eq{margin-left:6px}
 .kpi .v .fl-eq{font-size:14px;margin-left:6px}
+.sales-kpis{display:flex;gap:36px;flex-wrap:wrap;margin:10px 0 6px}
+.sales-kpis>div{display:flex;flex-direction:column;gap:2px}
+.sales-kpis b{font-family:var(--display);font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.sales-kpis b small{font-family:var(--body,inherit);font-size:12.5px;font-weight:500}

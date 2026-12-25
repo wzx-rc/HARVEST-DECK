@@ -147,3 +147,44 @@ export function gains(entries: LedgerEntry[], withNft: boolean, rate: number): G
   g.gain = g.made - g.spent;
   return g;
 }
+
+export interface SalesTrend {
+  /** FLOWER from resource sales (NFT trades left out) for each of the last days, oldest first. */
+  days: { t: number; fl: number; avg7: number }[];
+  avg7: number;
+  avg30: number;
+  avgAll: number;
+  /** First reading of the ledger. */
+  since: number;
+}
+
+/**
+ * FLOWER cashed from selling resources: the ledger's "sale" entries that are not NFT trades
+ * (balance rise between two readings while the sold-listings count went up). Spending in the
+ * same hour is netted against it, so a day can read low; the 7-day average smooths that.
+ */
+export function resourceSales(entries: LedgerEntry[], now: number, shown = 30): SalesTrend {
+  const DAY = 86_400_000;
+  const sales = entries.filter((e) => e.kind === "sale" && !e.nft && (e.flower ?? 0) > 0);
+  const since = entries.length ? Math.min(...entries.map((e) => e.at)) : now;
+  const start = new Date(now); start.setHours(0, 0, 0, 0);
+  const t0 = start.getTime() - (shown + 6) * DAY;
+  const bins = [...Array(shown + 7)].map((_, i) => ({ t: t0 + i * DAY, fl: 0 }));
+  for (const e of sales) {
+    const i = Math.floor((e.at - t0) / DAY);
+    if (i >= 0 && i < bins.length) bins[i].fl += e.flower!;
+  }
+  const tracked = (t: number) => t + DAY > since;
+  const days = bins.slice(7).map((b, k) => {
+    const win = bins.slice(k + 1, k + 8).filter((x) => tracked(x.t));
+    return { t: b.t, fl: b.fl, avg7: win.length ? win.reduce((a, x) => a + x.fl, 0) / win.length : 0 };
+  }).filter((d) => tracked(d.t));
+  const sum = (ms: number) => sales.filter((e) => now - e.at <= ms).reduce((a, e) => a + e.flower!, 0);
+  const span = (ms: number) => Math.max(1, Math.min(ms, now - since) / DAY);
+  return {
+    days, since,
+    avg7: sum(7 * DAY) / span(7 * DAY),
+    avg30: sum(30 * DAY) / span(30 * DAY),
+    avgAll: sales.reduce((a, e) => a + e.flower!, 0) / span(Infinity),
+  };
+}
