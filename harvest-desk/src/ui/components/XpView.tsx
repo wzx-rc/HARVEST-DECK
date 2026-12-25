@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import {
-  activeBoosts, ascensionLevel, boostOffers, buildingCombo, byXpPerFlower, recipes, type Recipe,
+  activeBoosts, ascensionLevel, boostOffers, buildingCombo, byXpPerFlower, recipes, stockXp, type Recipe,
 } from "../../core/xp";
 import { FarmView } from "../../core/farm";
 import type { AppState } from "../../shared/types";
@@ -36,10 +36,11 @@ export function XpView({ state }: { state: AppState }) {
     const offers = boostOffers(farm, market, now, best).filter((o) => !o.owned && o.gain > 0.001);
     const own = rs.filter((r) => !r.xpPerFlower && r.missing.every((m) => v.inventory(m) > 0)).sort((a, b) => b.xp - a.xp).slice(0, 6)
       .map((r) => ({ r, stock: r.missing.map((m) => `${fmt(v.inventory(m), 0)} ${m}`).join(", ") }));
-    return { level, ranked, best, combo, boosts, offers, own, v };
+    const stock = stockXp(farm, now);
+    return { level, ranked, best, combo, boosts, offers, own, v, stock };
   }, [farm, market, now]);
 
-  const { level, ranked, best, combo, boosts, offers, own } = d;
+  const { level, ranked, best, combo, boosts, offers, own, stock } = d;
   const levelFl = level && best?.xpPerFlower ? level.toNext / best.xpPerFlower : undefined;
   const fullLevelFl = level && best?.xpPerFlower ? level.span / best.xpPerFlower : undefined;
   const xpDay = combo.reduce((a, p) => a + p.xpPerDay, 0), flDay = combo.reduce((a, p) => a + p.flowerPerDay, 0);
@@ -47,7 +48,7 @@ export function XpView({ state }: { state: AppState }) {
 
   return (
     <>
-      <div className="kpis">
+      <div className="kpis four">
         <div className="kpi">
           <div className="l">Niveau</div>
           <div className="v">{level ? <>{level.level}<small className="unit dim"> · ascension {level.ascension}</small></> : "—"}</div>
@@ -62,6 +63,13 @@ export function XpView({ state }: { state: AppState }) {
           <div className="l">Pour le niveau suivant</div>
           <div className="v">{level ? k(level.toNext) : "—"}<small className="unit dim"> XP</small></div>
           <div className="d dim">puis {level?.next[1] ? k(level.next[1]) : "—"} XP pour le suivant (+3 % par niveau)</div>
+        </div>
+        <div className="kpi">
+          <div className="l">Si tu manges tout ton stock</div>
+          <div className="v pos">{stock.reach ? <>niveau {stock.reach.level}<small className="unit dim"> {stock.reach.level > (level?.level ?? 0) ? `(+${stock.reach.level - level!.level})` : ""}</small></> : "—"}</div>
+          <div className="d dim">
+            {stock.foods ? `${fmt(stock.foods, 0)} plats = ${k(stock.xp)} XP avec tes boosts${stock.reach ? `, puis ${k(stock.reach.toNext)} XP pour le niveau ${stock.reach.level + 1}` : ""}. Surtout : ${stock.top.map((t) => `${fmt(t.count, 0)} ${t.name}`).join(", ")}` : "pas de plat cuisiné en stock"}
+          </div>
         </div>
         <div className="kpi">
           <div className="l">Coût en nourriture</div>
