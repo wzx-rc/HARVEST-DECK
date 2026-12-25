@@ -1,0 +1,63 @@
+name: Chiffres du jeu
+
+# Chaque soir, après la sauvegarde publique du jeu (22 h UTC), compte les joueurs actifs, les nouvelles
+# fermes et le total, pour l'onglet « Data Global » de Harvest Desk. Seuls des nombres sont gardés,
+# dans global.json de la branche procs-data. Utilise le secret SFL_API_KEY (liste des sauvegardes).
+on:
+  schedule:
+    - cron: "40 22 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: global-stats
+  cancel-in-progress: false
+
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: Reprendre les chiffres déjà comptés
+        run: curl -fsSL "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/procs-data/global.json" -o global.json || rm -f global.json
+
+      - name: Compter les jours manquants
+        env:
+          SFL_API_KEY: ${{ secrets.SFL_API_KEY }}
+        run: python3 .github/scripts/global-stats.py global.json
+
+      - name: Enregistrer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # procs-data tient en un seul commit, réécrit toutes les 10 minutes par le relevé Money Tree :
+          # on repart de sa dernière version juste avant d'écrire, et on réessaie si elle a bougé entre-temps.
+          url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          for try in 1 2 3 4 5; do
+            rm -rf data
+            git clone -q --depth 1 --branch procs-data "$url" data
+            cp global.json data/global.json
+            cd data
+            git config user.name "harvest-desk-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add global.json
+            if git diff --cached --quiet; then echo "Rien de nouveau."; exit 0; fi
+            old=$(git rev-parse HEAD)
+            git commit -q --amend --no-edit
+            if git push -q --force-with-lease=procs-data:"$old" origin procs-data; then
+              # Un relevé Money Tree parti juste avant peut encore réécrire la branche sans ce fichier : on vérifie.
+              cd .. && sleep 90
+              rm -rf check && git clone -q --depth 1 --branch procs-data "$url" check
+              if cmp -s global.json check/global.json; then exit 0; fi
+              echo "global.json écrasé, nouvel essai."
+            else
+              cd .. && sleep $((try * 7))
+            fi
+          done
+          echo "Impossible d'enregistrer global.json" >&2; exit 1

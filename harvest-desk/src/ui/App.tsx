@@ -19,6 +19,7 @@ import { MineralsCard } from "./components/MineralsCard";
 import { PaybackCard } from "./components/PaybackCard";
 import { Rail, viewLabel, type View } from "./components/Rail";
 import { RevenueCard } from "./components/RevenueCard";
+import { GlobalView } from "./components/GlobalView";
 import { SalesCard } from "./components/SalesCard";
 import { resourceSales } from "../core/ledger";
 import { SkillsView } from "./components/SkillsView";
@@ -56,6 +57,7 @@ export function App() {
             demo={state.mode === "demo"} busy={busy} fetchedAt={state.fetchedAt} onRefresh={() => refresh(true)} />
           <Banner state={state} onRetry={() => refresh(true)} onImport={importHistory} />
           {current === "settings" ? <SettingsView state={state} onImport={importHistory} />
+            : current === "global" ? <GlobalView />
             : current === "yakamon" ? <YakamonView />
             : !ready ? null
             : current === "prices" ? <PricesView state={state} />
@@ -71,7 +73,7 @@ export function App() {
             : current === "ledger" ? <LedgerView state={state} onAdd={addEntry} onRemove={removeEntry} />
             : current === "nft" ? <NftActivityView state={state} onAdd={addNft} onEdit={editNft} onRemove={removeNft} />
             : <Dashboard state={state} />}
-          {current !== "settings" && current !== "yakamon" && !ready ? (
+          {current !== "settings" && current !== "yakamon" && current !== "global" && !ready ? (
             <p className="skeleton">{busy || state.status === "idle" ? "Lecture de la ferme…" : "Rien à afficher pour l'instant."}</p>
           ) : null}
         </main>

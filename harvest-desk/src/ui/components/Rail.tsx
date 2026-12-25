@@ -1,6 +1,6 @@
 import { Icon } from "../icons";
 
-export type View = "revenue" | "prices" | "timers" | "value" | "procs" | "market" | "deliveries" | "skills" | "xp" | "shrines" | "inferno" | "ledger" | "nft" | "yakamon" | "settings";
+export type View = "revenue" | "prices" | "timers" | "value" | "procs" | "market" | "deliveries" | "skills" | "xp" | "shrines" | "inferno" | "ledger" | "nft" | "global" | "yakamon" | "settings";
 
 export const VIEWS: { v: View; label: string; icon: string }[] = [
   { v: "revenue", label: "Dashboard", icon: "revenue" },
@@ -16,6 +16,7 @@ export const VIEWS: { v: View; label: string; icon: string }[] = [
   { v: "inferno", label: "Inferno", icon: "crim" },
   { v: "ledger", label: "Gains", icon: "ledger" },
   { v: "nft", label: "Activité NFT", icon: "nft" },
+  { v: "global", label: "Data Global", icon: "trend" },
   { v: "yakamon", label: "Yakamon", icon: "image" },
 ];
 
