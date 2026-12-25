@@ -19,6 +19,8 @@ import { MineralsCard } from "./components/MineralsCard";
 import { PaybackCard } from "./components/PaybackCard";
 import { Rail, viewLabel, type View } from "./components/Rail";
 import { RevenueCard } from "./components/RevenueCard";
+import { SalesCard } from "./components/SalesCard";
+import { resourceSales } from "../core/ledger";
 import { SkillsView } from "./components/SkillsView";
 import { ShrinesView } from "./components/ShrinesView";
 import { SettingsView } from "./components/SettingsView";
@@ -109,17 +111,19 @@ function Dashboard({ state }: { state: AppState }) {
   const goal = useMemo(() => riceGoal(farm, farmRates(snaps, farm).rates, market), [farm, snaps, market]);
   const [goalOn, setGoalOn] = usePersisted<boolean>("goal.sim", false);
   const [goalHarvests, setGoalHarvests] = usePersisted<number>("goal.harvests", 4);
+  const sales = useMemo(() => resourceSales(state.ledger, state.fetchedAt ? Date.parse(state.fetchedAt) : Date.now()), [state.ledger, state.fetchedAt]);
   const goalUsd = goalOn ? simStep(goal, goalHarvests).perDay * model.usd : 0;
 
   return (
     <>
-      <Kpis total={sc.total + goalUsd} base={baseTotal} goal={goalUsd} />
+      <Kpis total={sc.total + goalUsd} base={baseTotal} goal={goalUsd} rate={model.usd} sales={sales} />
       <GoalCard state={state} goal={goal} sim={{ on: goalOn, setOn: setGoalOn, harvests: goalHarvests, setHarvests: setGoalHarvests }} />
       <div className="grid">
         <RevenueCard boosted={model.boosted} values={sc.cat} baseValues={model.baseCat} total={sc.total} base={baseTotal}
-          scale={Math.max(model.ceiling, sc.total, 0.01)} days={model.days} subtitles={model.subtitles} cash={cash} setCash={setCash} />
+          scale={Math.max(model.ceiling, sc.total, 0.01)} days={model.days} subtitles={model.subtitles} cash={cash} setCash={setCash} rate={model.usd} />
         <Simulator results={model.results} on={on} toggle={toggle} rate={model.usd} />
       </div>
+      <SalesCard ledger={state.ledger} now={state.fetchedAt ? Date.parse(state.fetchedAt) : Date.now()} rate={model.usd} />
       <GrowthCurve base={baseTotal} total={sc.total} cost={sc.cost} />
       <div className="row3">
         <MineralsCard lines={model.base.categories.minerals.lines} rate={model.usd} />

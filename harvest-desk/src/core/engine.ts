@@ -619,6 +619,20 @@ export class Engine {
     return flows(line(type, label, value * per, food * per), made, Object.keys(uses).length ? uses : undefined);
   }
 
+  /** One animal of a kind, on average: produce value of one harvest and feed cost of one feeding (0 when fed free). */
+  animalPerHead(type: string): { herd: number; value: number; feed: number; free: boolean } | null {
+    const herd = animals(this.f.raw, type);
+    if (!herd.length) return null;
+    const free = type === "Pig" || this.f.has(FREE_FEED[type] ?? "");
+    let value = 0, feed = 0;
+    for (const a of herd) {
+      const lvl = animalLevel(type, a.experience);
+      for (const [res, table] of Object.entries(ANIMAL_DROPS[type])) value += (table[lvl] * (a.multiplier ?? 1) + this.produceBonus(res)) * this.price(res);
+      if (!free) feed += this.foodQty(type) * this.feedPrice(favouriteFood(lvl));
+    }
+    return { herd: herd.length, value: value / herd.length, feed: feed / herd.length, free };
+  }
+
   animals(): Category {
     const lines = [
       this.animalLine("Sheep", "Moutons"),

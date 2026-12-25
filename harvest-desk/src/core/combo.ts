@@ -25,6 +25,8 @@ export interface RiceGoal {
   rocket: { from: number; points: number; shards: number; perDay: number; alone: number } | null;
   /** Greenhouse fertilisers: stock, cheapest recipe and what one brings on a rice pot (FLOWER). */
   stock: Fertiliser[];
+  /** Spice Rack treats for animals (Salt Lick, Honey Treat), on the animal where they pay most. */
+  treats: Treat[];
 }
 
 export interface Fertiliser {
@@ -33,6 +35,40 @@ export interface Fertiliser {
   recipe: string; cost: number;
   /** Gain of one, on one rice harvest. Greenhouse Glow only when replanted as soon as ready. */
   gain: number;
+}
+
+export interface Treat {
+  name: string; qty: number; effect: string; recipe: string;
+  /** FLOWER to make one. */
+  cost: number;
+  /** FLOWER one brings on the best animal, over the harvests it lasts. */
+  gain: number;
+  /** Animal it is best on (French), or why it does nothing. */
+  on: string;
+  harvests: number;
+}
+
+const ANIMAL_FR: Record<string, string> = { Sheep: "un mouton", Cow: "une vache", Chicken: "une poule", Pig: "un cochon" };
+
+/**
+ * Spice Rack treats (spiceRack.ts, applyAnimalFeedBuff.ts): one per animal, lasts 3 harvests (6 with
+ * Vibraphone). Salt Lick: produce ×1.05 (animals.ts). Honey Treat: feed ×0.75, nothing on an animal fed free.
+ * Each takes 1 Refined Salt (10 Salt); Honey Treat also 1 Honey.
+ */
+export function animalTreats(farm: Farm, rates: Rates, market: Market): Treat[] {
+  const view = new FarmView(farm);
+  const eng = new Engine(farm, rates, market);
+  const harvests = view.has("Vibraphone") ? 6 : 3;
+  const salt = (market.prices["Salt"] ?? 0) * 10, honey = market.prices["Honey"] ?? 0;
+  const heads = ["Sheep", "Cow", "Chicken", "Pig"].map((t) => ({ t, h: eng.animalPerHead(t) })).filter((x) => x.h) as { t: string; h: NonNullable<ReturnType<Engine["animalPerHead"]>> }[];
+  const best = (f: (h: (typeof heads)[number]["h"]) => number) => heads.map((x) => ({ t: x.t, v: f(x.h) })).sort((a, b) => b.v - a.v)[0];
+  const lick = best((h) => 0.05 * h.value * harvests);
+  const treat = best((h) => 0.25 * h.feed * harvests);
+  const qty = (n: string) => Math.floor(Number(farm.inventory?.[n] ?? 0));
+  return [
+    { name: "Salt Lick", qty: qty("Salt Lick"), effect: `+5 % de produits pendant ${harvests} récoltes`, recipe: "1 Refined Salt (10 Salt)", cost: salt, gain: lick?.v ?? 0, on: lick ? `sur ${ANIMAL_FR[lick.t]}` : "pas d'animaux", harvests },
+    { name: "Honey Treat", qty: qty("Honey Treat"), effect: `−25 % de nourriture pendant ${harvests} récoltes`, recipe: "1 Refined Salt (10 Salt) + 1 Honey", cost: salt + honey, gain: treat && treat.v > 0 ? treat.v : 0, on: treat && treat.v > 0 ? `sur ${ANIMAL_FR[treat.t]}` : "tous tes animaux sont nourris gratuitement", harvests },
+  ];
 }
 
 const ROCKET = [1, 0.9, 0.85, 0.8];
@@ -101,6 +137,6 @@ export function riceGoal(farm: Farm, rates: Rates, market: Market): RiceGoal {
   });
   return {
     items, total: items.filter((i) => !i.owned).reduce((a, i) => a + i.price, 0),
-    balance: Number(farm.balance ?? 0), now, max, steps, full, bonus, rocket, stock,
+    balance: Number(farm.balance ?? 0), now, max, steps, full, bonus, rocket, stock, treats: animalTreats(farm, rates, market),
   };
 }

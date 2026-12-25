@@ -7,9 +7,11 @@ interface Props {
   total: number; base: number; scale: number; days: number; subtitles: Record<CategoryKey, string>;
   /** Show what the farm sells, without what it makes and uses itself. */
   cash: boolean; setCash: (v: boolean) => void;
+  /** USD per FLOWER, to show each amount in FL too. */
+  rate: number;
 }
 
-export function RevenueCard({ values, baseValues, total, base, scale, days, subtitles, cash, setCash, boosted = [] }: Props & { boosted?: string[] }) {
+export function RevenueCard({ values, baseValues, total, base, scale, days, subtitles, cash, setCash, rate, boosted = [] }: Props & { boosted?: string[] }) {
   return (
     <section className="card" aria-labelledby="h-rev">
       <div className="rev-head">
@@ -27,8 +29,8 @@ export function RevenueCard({ values, baseValues, total, base, scale, days, subt
         {boosted.length ? ` ${boosted.join(" et ")} ${boosted.length > 1 ? "comptés" : "compté"} dès maintenant, comme s'il avait toujours été là (en récoltant dès que c'est prêt).` : ""}
       </p>
       <div className="hero" style={{ marginTop: 18 }}>
-        <Ring values={values} total={total} base={base} scale={scale} />
-        <Legend values={values} base={baseValues} subtitles={subtitles} />
+        <Ring values={values} total={total} base={base} scale={scale} rate={rate} />
+        <Legend values={values} base={baseValues} subtitles={subtitles} rate={rate} />
       </div>
     </section>
   );

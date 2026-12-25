@@ -5,7 +5,7 @@ import { MONTH, fmt, nf } from "../format";
 const R = 48, C = 2 * Math.PI * R, GAP = 2.2;
 
 /** Donut of the daily net per category, with the total in the middle. */
-export function Ring({ values, total, base, scale }: { values: Record<CategoryKey, number>; total: number; base: number; scale: number }) {
+export function Ring({ values, total, base, scale, rate }: { values: Record<CategoryKey, number>; total: number; base: number; scale: number; rate: number }) {
   let off = 0;
   const d = total - base;
   return (
@@ -24,6 +24,7 @@ export function Ring({ values, total, base, scale }: { values: Record<CategoryKe
       </svg>
       <div className="c">
         <div className="num">{fmt(total)}<span>$</span></div>
+        {rate > 0 ? <div className="fl-eq">≈ {fmt(total / rate, 1)} FL par jour</div> : null}
         <div className="per">≈ {nf(total * MONTH)} $ par mois</div>
         <div className="delta" aria-live="polite">
           {d > 0.005 ? <>+{fmt(d)} $/jour<br />+{nf(d * 365)} $/an</> : null}
