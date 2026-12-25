@@ -113,11 +113,11 @@ function Dashboard({ state }: { state: AppState }) {
 
   return (
     <>
-      <Kpis total={sc.total + goalUsd} base={baseTotal} goal={goalUsd} />
+      <Kpis total={sc.total + goalUsd} base={baseTotal} goal={goalUsd} rate={model.usd} />
       <GoalCard state={state} goal={goal} sim={{ on: goalOn, setOn: setGoalOn, harvests: goalHarvests, setHarvests: setGoalHarvests }} />
       <div className="grid">
         <RevenueCard boosted={model.boosted} values={sc.cat} baseValues={model.baseCat} total={sc.total} base={baseTotal}
-          scale={Math.max(model.ceiling, sc.total, 0.01)} days={model.days} subtitles={model.subtitles} cash={cash} setCash={setCash} />
+          scale={Math.max(model.ceiling, sc.total, 0.01)} days={model.days} subtitles={model.subtitles} cash={cash} setCash={setCash} rate={model.usd} />
         <Simulator results={model.results} on={on} toggle={toggle} rate={model.usd} />
       </div>
       <GrowthCurve base={baseTotal} total={sc.total} cost={sc.cost} />

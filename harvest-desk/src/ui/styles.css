@@ -804,3 +804,8 @@ html.widget-mode #root{height:100%}
 .nfttbl.xptbl td > span.xp-name{display:flex;color:inherit;font-size:13px;white-space:normal}
 .nfttbl.xptbl td:last-child{width:auto;padding:9px 8px;text-align:right}
 .goal-n-gap{display:inline-block;width:20px;flex:none}
+
+.fl-eq{font-family:var(--body,inherit);font-size:12.5px;font-weight:500;color:var(--dim);letter-spacing:0}
+.ring .fl-eq{margin-top:4px;font-size:13px}
+.leg .v .fl-eq{margin-left:6px}
+.kpi .v .fl-eq{font-size:14px;margin-left:6px}
