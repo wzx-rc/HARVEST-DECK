@@ -25,6 +25,16 @@ export function YakaOverview({ part, data, onReload }: { part: "prices" | "gains
   const prices = useMemo(() => priceSeries(data), [data]);
   const last = gains.at(-1);
   const lastBalance = [...gains].reverse().find((g) => g.balance !== null)?.balance ?? null;
+  // Gain over the last n days: cumul today minus cumul n days before (start of tracking if younger).
+  const over = (n: number) => {
+    if (!last || !gains.some((g) => g.gain !== null)) return null;
+    const cut = new Date(`${last.day}T12:00:00`); cut.setDate(cut.getDate() - n);
+    const key = dayKey(cut.getTime());
+    const before = [...gains].reverse().find((g) => g.day <= key);
+    const days = before ? n : Math.max(1, (Date.parse(`${last.day}T12:00:00`) - Date.parse(`${gains[0].day}T12:00:00`)) / 86_400_000);
+    return { gain: last.total - (before?.total ?? 0), full: !!before, days };
+  };
+  const g7 = over(7), g30 = over(30);
 
   if (data === undefined) return null;
   const head = (text: string) => (
@@ -48,7 +58,7 @@ export function YakaOverview({ part, data, onReload }: { part: "prices" | "gains
     <>
       {head("Solde relevé sur tes captures. Le gain d'un jour, c'est l'écart de solde avec le jour d'avant.")}
 
-      <div className="kpis">
+      <div className="kpis five">
         <div className="kpi">
           <div className="l">Solde FLOWER</div>
           <div className="v gold">{lastBalance !== null ? fl(lastBalance) : "—"}</div>
@@ -59,6 +69,13 @@ export function YakaOverview({ part, data, onReload }: { part: "prices" | "gains
           <div className={`v ${sign(last?.gain ?? 0)}`}>{last?.gain != null ? signed(last.gain) : "—"}</div>
           <div className="d dim">{last?.gain != null ? "FLOWER" : "Il faut le solde de deux jours"}</div>
         </div>
+        {([["7 derniers jours", g7], ["30 derniers jours", g30]] as const).map(([l, g]) => (
+          <div className="kpi" key={l}>
+            <div className="l">Gain des {l}</div>
+            <div className={`v ${sign(g?.gain ?? 0)}`}>{g ? signed(g.gain) : "—"}</div>
+            <div className="d dim">{g ? `${g.full ? "" : "depuis le début · "}≈ ${fl(g.gain / g.days)} FL/jour` : ""}</div>
+          </div>
+        ))}
         <div className="kpi">
           <div className="l">Gains cumulés</div>
           <div className={`v ${sign(last?.total ?? 0)}`}>{gains.some((g) => g.gain !== null) ? signed(last!.total) : "—"}</div>

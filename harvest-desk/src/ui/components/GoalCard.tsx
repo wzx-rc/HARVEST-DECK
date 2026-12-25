@@ -72,7 +72,7 @@ export function GoalCard({ state, compact = false, goal, sim }: { state: AppStat
                 {i.owned ? "déjà à toi" : <>{nf(i.price)} FL{i.offer ? <small className="dim"> offre max</small> : null}</>}
                 <span className="dim">{i.owned ? "" : i.offer ? `${usd(i.price * rate)} · en vente ${nf(i.floor)} FL` : usd(i.price * rate)}</span>
               </span>
-              {i.owned ? null : <Progress pct={pct(cumul)} label={`${Math.round(pct(cumul))} %`} />}
+              {i.owned ? null : <Progress pct={pct(cumul)} label={cumul > i.price ? `${Math.round(pct(cumul))} % des deux (${nf(cumul)} FL) · seul : ${Math.round(pct(i.price))} %` : `${Math.round(pct(cumul))} %`} />}
             </li>
           );
         })}
@@ -139,6 +139,29 @@ export function GoalCard({ state, compact = false, goal, sim }: { state: AppStat
               })}
             </ul>
             <p className="hint">Un engrais par pot et par récolte. Ceux en stock sont déjà payés : utilise-les.</p>
+          </div>
+        ) : null}
+        {g.treats.length ? (
+          <div className="goal-box">
+            <h3>Friandises d'animaux</h3>
+            <ul>
+              {g.treats.map((t) => {
+                const net = t.gain - t.cost, ok = net > 0.005;
+                return (
+                  <li key={t.name} className="fert">
+                    <ItemImage name={t.name} fallback="sheep" size={24} />
+                    <span className="goal-what">
+                      <strong>{t.qty ? `${t.qty} ${t.name} en stock` : t.name}</strong>
+                      <span className="dim">{t.effect}</span>
+                      <span className="dim">À produire : {t.recipe} ≈ {dec2(t.cost)} FL · rapporte {dec2(t.gain)} FL {t.on}</span>
+                      <span className={ok ? "pos" : "neg"}>{ok ? `Rentable à produire : +${dec2(net)} FL par animal` : `Pas rentable à produire : ${dec2(net)} FL par animal`}</span>
+                      <span className={t.gain > 0.005 ? "dim" : "neg"}>{t.gain > 0.005 ? (t.qty ? "Celles en stock : à appliquer" : "") : `À appliquer : inutile, ${t.on}`}</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="hint">Une par animal, au Spice Rack. Calcul sur l'animal où elle rapporte le plus, à tes prix du jour.</p>
           </div>
         ) : null}
       </div>
