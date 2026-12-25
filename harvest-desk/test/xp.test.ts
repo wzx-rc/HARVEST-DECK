@@ -52,3 +52,14 @@ describe("food XP", () => {
     expect(new Set(combo.map((p) => p.building)).size).toBe(combo.length);
   });
 });
+
+import { stockXp } from "../src/core/xp";
+describe("stock XP", () => {
+  it("adds the boosted XP of cooked food and the level it reaches", () => {
+    const farm = { inventory: { "Mashed Potato": "10" }, bumpkin: { experience: 0, equipped: {}, skills: {} }, collectibles: {}, home: { collectibles: {} }, island: { ascensionLevel: 1 } } as unknown as Farm;
+    const s = stockXp(farm, Date.parse("2026-12-25T00:00:00Z"));
+    expect(s.foods).toBe(10);
+    expect(s.xp).toBeCloseTo(30, 5);
+    expect(s.reach!.level).toBeGreaterThanOrEqual(1);
+  });
+});

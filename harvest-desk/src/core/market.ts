@@ -15,12 +15,14 @@ export function parseMarket(json: MarketplaceActivity): Market {
   const items = json.data.reports[date].items;
   const prices: Record<string, number> = {};
   const nftFloors: Record<string, number> = {};
+  const nftOffers: Record<string, number> = {};
   for (const [name, id] of Object.entries(ids.collectibles)) {
     const r = items[`collectibles-${id}`];
     if (!r) continue;
     const p = r.latestSale ?? r.floor;
     if (p) prices[name] = p;
     if (r.floor) nftFloors[name] = r.floor;
+    if (r.bestOffer) nftOffers[name] = r.bestOffer;
   }
   const wearableSales: Record<string, number> = {};
   for (const [name, id] of Object.entries(ids.wearables)) {
@@ -34,5 +36,5 @@ export function parseMarket(json: MarketplaceActivity): Market {
     if (!m) continue;
     (m[1] === "buds" ? buds : pets)[m[2]] = { floor: r.floor, sale: r.latestSale, offer: r.bestOffer };
   }
-  return { flowerUsd: json.data.flowerPrice, date, prices, nftFloors, wearableSales, buds, pets };
+  return { flowerUsd: json.data.flowerPrice, date, prices, nftFloors, nftOffers, wearableSales, buds, pets };
 }

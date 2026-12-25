@@ -284,3 +284,32 @@ export function nextLevelPlan(toNext: number, best?: Recipe) {
   const foods = Math.ceil(toNext / best.xp);
   return { foods, flower: toNext / best.xpPerFlower };
 }
+
+export interface StockXp {
+  /** XP of every cooked food in the inventory, with today's boosts. */
+  xp: number;
+  foods: number;
+  top: { name: string; count: number; xp: number }[];
+  /** Level reached after eating it all (ascension only). */
+  reach?: Level;
+}
+
+/** Everything cooked in the inventory eaten now, every active boost counted (faction pet included). */
+export function stockXp(farm: Farm, now: number, extra: string[] = []): StockXp {
+  const v = new FarmView(farm);
+  const { list, faction } = activeBoosts(farm, now, extra);
+  const rows = Object.entries(COOKABLES)
+    .map(([name, c]) => {
+      const count = Math.floor(v.inventory(name));
+      return { name, count, xp: count > 0 ? count * boostedXp(name, c, list, faction.mul) : 0 };
+    })
+    .filter((r) => r.count > 0 && r.xp > 0)
+    .sort((a, b) => b.xp - a.xp);
+  const xp = rows.reduce((a, r) => a + r.xp, 0);
+  const asc = Number((farm as any).island?.ascensionLevel ?? 0);
+  const exp = Number(farm.bumpkin?.experience ?? 0);
+  return {
+    xp, foods: rows.reduce((a, r) => a + r.count, 0), top: rows.slice(0, 3),
+    reach: asc >= 1 ? ascensionLevel(exp + xp, asc) : undefined,
+  };
+}

@@ -68,7 +68,10 @@ export function GoalCard({ state, compact = false, goal, sim }: { state: AppStat
               <span className="goal-n">{n + 1}</span>
               <ItemImage name={i.name} fallback="rice" size={34} />
               <span className="goal-what"><strong>{i.name}</strong><span className="dim">{n === 0 ? "à acheter en premier" : "avec Turbo, c'est le combo"}</span></span>
-              <span className="goal-price">{i.owned ? "déjà à toi" : `${nf(i.price)} FL`}<span className="dim">{i.owned ? "" : usd(i.price * rate)}</span></span>
+              <span className="goal-price" title={i.offer ? "Cible : la meilleure offre d'achat en cours. En dessous : le prix de vente le plus bas." : undefined}>
+                {i.owned ? "déjà à toi" : <>{nf(i.price)} FL{i.offer ? <small className="dim"> offre max</small> : null}</>}
+                <span className="dim">{i.owned ? "" : i.offer ? `${usd(i.price * rate)} · en vente ${nf(i.floor)} FL` : usd(i.price * rate)}</span>
+              </span>
               {i.owned ? null : <Progress pct={pct(cumul)} label={`${Math.round(pct(cumul))} %`} />}
             </li>
           );

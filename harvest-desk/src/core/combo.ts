@@ -1,8 +1,8 @@
 import { Engine, type Market, type Rates } from "./engine";
 import { type Farm, FarmView } from "./farm";
 
-/** One NFT of the goal, with its floor price in FLOWER. */
-export interface GoalItem { name: string; price: number; owned: boolean }
+/** One NFT of the goal: the target is the best buy offer (else the floor); the floor is shown for reference. */
+export interface GoalItem { name: string; price: number; floor: number; offer: boolean; owned: boolean }
 
 /** Gain per day (FLOWER) once the combo is bought, for a number of rice harvests per pot and per day. */
 export interface GoalStep { harvests: number; perDay: number; label: string }
@@ -55,7 +55,10 @@ const POTS_DEFAULT = 4;
 export function riceGoal(farm: Farm, rates: Rates, market: Market): RiceGoal {
   const view = new FarmView(farm);
   const gh = (collectibles: string[]) => new Engine(farm, rates, market, { collectibles }).report().categories.greenhouse.net;
-  const items: GoalItem[] = ["Turbo Sprout", "Pharaoh Gnome"].map((name) => ({ name, price: market.nftFloors[name] ?? 0, owned: view.has(name) }));
+  const items: GoalItem[] = ["Turbo Sprout", "Pharaoh Gnome"].map((name) => {
+    const floor = market.nftFloors[name] ?? 0, offer = market.nftOffers?.[name];
+    return { name, price: offer ?? floor, floor, offer: offer !== undefined, owned: view.has(name) };
+  });
   const pots = Object.keys((farm as { greenhouse?: { pots?: object } }).greenhouse?.pots ?? {}).length || POTS_DEFAULT;
   const now = (rates["Rice Harvested"] ?? 0) / pots;
   const max = now * 2;
