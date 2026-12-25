@@ -76,3 +76,13 @@ describe("resource sales", () => {
     expect(s.days.at(-2)!.fl).toBeGreaterThan(0);
   });
 });
+
+import { diffMeta } from "../src/core/ledger";
+describe("NFT listing sold", () => {
+  it("counts the sale as an NFT trade when our NFT listing closes", () => {
+    const m = (at: number, balance: number, trades: any, sold: number) => ({ at, usd: 0.1, balance, withdrawn: 0, soldCount: sold, items: {}, flowerOrders: {}, delivered: {}, trades, buds: true as const });
+    const out = diffMeta(m(0, 100, { x: { kind: "listing", items: { "Farm Dog": 1 }, sfl: 2740 } }, 5), m(1, 2566, {}, 6));
+    expect(out[0].kind).toBe("sale");
+    expect(out[0].nft).toBe(true);
+  });
+});

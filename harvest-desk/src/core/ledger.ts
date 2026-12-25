@@ -92,6 +92,9 @@ export function diffMeta(a: FarmMeta, b: FarmMeta): LedgerEntry[] {
   push("delivery", delivered, "Livraisons payées en FLOWER", who.join(", "));
 
   const { gained, lost } = itemDiff(a, b);
+  // One of our NFT listings closed: the money that came in is that sale, even when the item was not tracked.
+  const nftListing = Object.entries(a.trades ?? {}).find(([id, t]) => t.kind === "listing" && !b.trades?.[id]);
+  if (nftListing) for (const [k, n] of Object.entries(nftListing[1].items)) lost[k] = Math.max(lost[k] ?? 0, n);
   const rest = restBetween(a, b);
   if (rest < 0) push(Object.keys(gained).length ? "purchase" : "spend", rest, Object.keys(gained).length ? "Achats" : "Dépenses en jeu", names(gained) || undefined, Object.keys(gained).length > 0);
   else push(b.soldCount > a.soldCount || Object.keys(lost).length ? "sale" : "income", rest, b.soldCount > a.soldCount || Object.keys(lost).length ? "Ventes" : "Autres gains", names(lost) || undefined, Object.keys(lost).length > 0);
