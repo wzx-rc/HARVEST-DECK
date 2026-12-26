@@ -841,6 +841,12 @@ html.ios .iconbtn,html.ios .bell{min-width:40px;min-height:40px}
 html.ios input,html.ios select,html.ios textarea{font-size:16px}
 html.ios .field input{min-height:44px;border-radius:8px}
 html.ios .yk-drop{border-style:solid}
+/* No hover on a tablet: the tabs keep their names. */
+@media (min-width:701px) and (max-width:900px){
+  html.ios .app{grid-template-columns:200px minmax(0,1fr)}
+  html.ios .rail .nav-item{justify-content:flex-start;padding:0 10px;gap:12px}
+  html.ios .rail .nav-item span{display:inline}
+}
 @media (hover:none){
   .btn:hover{background:var(--raise)}.btn.primary:hover,.seg .btn[aria-pressed="true"]:hover{background:var(--gold)}
   .toggle:hover,.move:hover,.iconbtn:hover{background:transparent}
@@ -891,4 +897,8 @@ html.ios .yk-drop{border-style:solid}
   html.ios .how-sum .op{display:none}
   html.ios .yk-view{padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px))}
   html.ios .move .t span{white-space:normal}
+  html.ios .goal-path li{grid-template-columns:auto auto minmax(0,1fr)}
+  html.ios .goal-path .goal-price{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+  html.ios .fl-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html.ios .follow .toggle .t span{white-space:normal}
 }
