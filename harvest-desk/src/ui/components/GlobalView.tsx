@@ -1,3 +1,4 @@
+import { CHART_W } from "../chartSize";
 import { useEffect, useState } from "react";
 import { createdSeries, globalHealth, type GlobalData } from "../../core/global";
 import { bridge } from "../useAppState";
@@ -103,7 +104,7 @@ export function GlobalView() {
 }
 
 function Created({ series }: { series: { day: string; n: number; avg7: number }[] }) {
-  const W = 760, H = 220, L = 44, R = 12, T = 12, B = 24;
+  const W = CHART_W, H = 220, L = 44, R = 12, T = 12, B = 24;
   if (!series.length) return null;
   const hi = Math.max(1, ...series.map((d) => d.n));
   const bw = (W - L - R) / series.length;

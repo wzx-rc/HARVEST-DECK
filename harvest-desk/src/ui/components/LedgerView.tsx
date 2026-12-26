@@ -1,3 +1,4 @@
+import { CHART_W } from "../chartSize";
 import { useMemo, useState } from "react";
 import { flowerOf, gains, type EntryKind, type LedgerEntry } from "../../core/ledger";
 import type { AppState, ManualEntry } from "../../shared/types";
@@ -138,7 +139,7 @@ function AddEntry({ onAdd }: { onAdd: (e: ManualEntry) => void }) {
 
 /** Daily bars in FLOWER: made above the line, spent below, and what left the game in blue. Weekly bars past 60 days. */
 function FlowChart({ entries, now, days, rate, withNft }: { entries: LedgerEntry[]; now: number; days: number; rate: number; withNft: boolean }) {
-  const W = 760, H = 200, L = 64, R = 12, T = 12, B = 26;
+  const W = CHART_W, H = 200, L = 64, R = 12, T = 12, B = 26;
   const step = days > 60 ? 7 : 1;
   const n = Math.ceil(days / step);
   const start = new Date(now - (n * step - 1) * DAY); start.setHours(0, 0, 0, 0);

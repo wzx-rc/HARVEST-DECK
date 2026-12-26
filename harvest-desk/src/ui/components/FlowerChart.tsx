@@ -1,3 +1,4 @@
+import { CHART_W } from "../chartSize";
 import { useEffect, useMemo, useState } from "react";
 import { rateWindow, type RatePoint } from "../../core/flowerPrice";
 import { fmt, signed } from "../format";
@@ -5,7 +6,7 @@ import { Icon } from "../icons";
 import { bridge } from "../useAppState";
 import { usePersisted } from "../usePersisted";
 
-const W = 760, H = 280, L = 60, R = 70, T = 16, B = 30;
+const W = CHART_W, H = 280, L = 60, R = 70, T = 16, B = 30;
 const PERIODS = [{ k: "7", label: "7 jours", days: 7 }, { k: "30", label: "30 jours", days: 30 }, { k: "all", label: "Tout", days: Infinity }] as const;
 const usd = (v: number) => `${fmt(v, 4)} $`;
 const when = (t: number) => new Date(t).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });

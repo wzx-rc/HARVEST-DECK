@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { countdown, farmTimers, summarize, TIMER_FAMILIES, TIMER_GROUPS, type GroupSummary, type TimerGroup } from "../../core/timers";
 import type { AppState } from "../../shared/types";
 import { Icon } from "../icons";
-import { bridge } from "../useAppState";
+import { bridge, isPhone } from "../useAppState";
 import { clock, GROUP_COLOR, subLine, useNow, useWidgetConfig } from "../widget/timerUi";
 import { Families, rankIn, sortSummaries } from "../widget/Widget";
 
@@ -31,8 +31,10 @@ export function TimersView({ state }: { state: AppState }) {
         </section>
 
         <section className="card" aria-labelledby="h-wg">
-            <h2 id="h-wg">Widget de bureau</h2>
-            <p className="hint">Une petite fenêtre discrète à poser où tu veux sur ton bureau. Elle se met à jour toute seule.</p>
+            <h2 id="h-wg">{isPhone() ? "Widget" : "Widget de bureau"}</h2>
+            <p className="hint">{isPhone()
+              ? "Reste appuyé sur ton écran d'accueil, touche Modifier, puis Ajouter un widget et cherche Harvest Desk. Il range les groupes du plus tôt prêt au plus tard."
+              : "Une petite fenêtre discrète à poser où tu veux sur ton bureau. Elle se met à jour toute seule."}</p>
             <div className="wg-preview">
               <div className="wg" style={{ ["--wg-alpha" as string]: String(cfg.opacity) }}>
                 <header className="wg-head"><span className="wg-mark" aria-hidden="true"><Icon name="logo" size={11} /></span><span className="wg-title">Harvest Desk</span><span className="wg-sub">aperçu</span></header>
@@ -40,7 +42,7 @@ export function TimersView({ state }: { state: AppState }) {
                   : <p className="wg-empty">Coche au moins un groupe à gauche.</p>}
               </div>
             </div>
-            <div className="wg-settings">
+            {isPhone() ? null : <><div className="wg-settings">
               {desktop ? (
                 <button className="btn primary" onClick={() => update({ open: !cfg.open })}>{cfg.open ? "Fermer le widget" : "Ouvrir le widget"}</button>
               ) : <span className="dim small">Le widget s'ouvre depuis l'app installée.</span>}
@@ -52,7 +54,7 @@ export function TimersView({ state }: { state: AppState }) {
                 <input type="range" min={40} max={100} step={5} value={Math.round(cfg.opacity * 100)} onChange={(e) => update({ opacity: Number(e.target.value) / 100 })} />
               </label>
             </div>
-            <OrderEditor cfg={cfg} update={update} />
+            <OrderEditor cfg={cfg} update={update} /></>}
         </section>
       </div>
       <p className="foot">

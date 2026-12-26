@@ -63,6 +63,10 @@ export interface HarvestBridge {
   /** Re-reads the farm; with `full`, the marketplace prices too. */
   refresh(full?: boolean): Promise<AppState>;
   importHistory(): Promise<AppState>;
+  /** PC only: saves the history in a file for the iPhone and iPad app. The path, or null when cancelled. */
+  exportHistory?(): Promise<string | null>;
+  /** iPhone and iPad only: adds the history file made on the PC. */
+  importBackup?(text: string): Promise<AppState>;
   getSettings(): Promise<Omit<Settings, "apiKey"> & { hasKey: boolean }>;
   saveSettings(s: Partial<Settings>): Promise<AppState>;
   onState(cb: (s: AppState) => void): () => void;

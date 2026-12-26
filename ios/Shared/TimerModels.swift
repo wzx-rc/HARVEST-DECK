@@ -108,9 +108,10 @@ enum TimerMath {
 
 /// Shared folder between the app and its widget.
 enum SharedStore {
-    static let group = "group.com.wzx.harvestdesk"
+    /// AltStore renames the group when it signs the app, and lists the new name in Info.plist.
+    private static let groups = (Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String] ?? []) + ["group.com.wzx.harvestdesk"]
     static var folder: URL {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
+        groups.lazy.compactMap { FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0) }.first
             ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
     }
     static var snapshotURL: URL { folder.appendingPathComponent("widget.json") }

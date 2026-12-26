@@ -17,7 +17,7 @@ import { farmRates } from "../core/catchup";
 import { Kpis } from "./components/Kpis";
 import { MineralsCard } from "./components/MineralsCard";
 import { PaybackCard } from "./components/PaybackCard";
-import { Rail, viewLabel, type View } from "./components/Rail";
+import { PhoneNav, Rail, viewLabel, type View } from "./components/Rail";
 import { RevenueCard } from "./components/RevenueCard";
 import { GlobalView } from "./components/GlobalView";
 import { SalesCard } from "./components/SalesCard";
@@ -30,7 +30,7 @@ import { Simulator } from "./components/Simulator";
 import { TitleBar } from "./components/TitleBar";
 import { TopBar } from "./components/TopBar";
 import { buildModel, useScenario, type Model } from "./model";
-import { bridge, useAppState } from "./useAppState";
+import { bridge, isPhone, useAppState } from "./useAppState";
 import type { AppState } from "../shared/types";
 import { usePersisted } from "./usePersisted";
 
@@ -43,6 +43,8 @@ export function App() {
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
+  // A new tab starts at its top.
+  useEffect(() => { document.querySelector(".main")?.scrollTo(0, 0); }, [view]);
   const ready = !!(state.farm && state.market);
   const busy = state.status === "loading";
   const current: View = state.status === "needs-setup" ? "settings" : view;
@@ -78,6 +80,7 @@ export function App() {
           ) : null}
         </main>
       </div>
+      {isPhone() ? <PhoneNav view={current} onView={setView} /> : null}
     </div>
   );
 }
@@ -93,6 +96,8 @@ function Banner({ state, onRetry, onImport }: { state: AppState; onRetry: () => 
     return <div className="banner" role="status"><p>Lecture des sauvegardes du jeu pour remplir les 7 derniers jours. Les chiffres se mettront à jour à la fin.</p></div>;
   }
   const s = state.snapshots;
+  // The phone gets its history from the GitHub readings and the PC, not from the game's 800 MB dumps.
+  if (isPhone()) return null;
   if (state.status === "ready" && (s.length < 2 || s[s.length - 1].at - s[0].at < 3_600_000)) {
     return (
       <div className="banner"><p>Pas encore assez d'historique pour calculer une moyenne. L'app peut le remplir avec les sauvegardes du jeu.</p>

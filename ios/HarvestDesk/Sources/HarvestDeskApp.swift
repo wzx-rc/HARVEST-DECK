@@ -1,22 +1,23 @@
 import SwiftUI
 
+/// The same screens as the PC app (harvest-desk/src/ui), shown in a web view. Swift brings what a page
+/// cannot do: the keychain, the game's API, the files, the notifications and the widget.
 @main
 struct HarvestDeskApp: App {
-    @StateObject private var store = Store()
-    @Environment(\.scenePhase) private var phase
-
-    init() {
-        let title = UIColor(Theme.text)
-        UINavigationBar.appearance().largeTitleTextAttributes = [.foregroundColor: title, .font: UIFont(name: "BricolageGrotesque-Bold", size: 32) ?? .boldSystemFont(ofSize: 32)]
-        UINavigationBar.appearance().titleTextAttributes = [.foregroundColor: title, .font: UIFont(name: "BricolageGrotesque-SemiBold", size: 17) ?? .boldSystemFont(ofSize: 17)]
-        UITabBar.appearance().backgroundColor = UIColor(Color(hex: 0x160F12))
+    /// CI screenshots: `-tab <name>` opens that screen, `-tab gallery` the widget's faces.
+    private var tab: String? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-tab"), i + 1 < args.count else { return nil }
+        return args[i + 1]
     }
 
     var body: some Scene {
         WindowGroup {
-            RootView().environmentObject(store)
-                .onChange(of: phase) { _, p in if p == .active { Task { await store.refresh() } } }
-                .task { await store.refresh() }
+            Group {
+                if tab == "gallery" { WidgetGallery() } else { WebScreen(tab: tab).ignoresSafeArea() }
+            }
+            .background(Theme.ground.ignoresSafeArea())
+            .preferredColorScheme(.dark)
         }
     }
 }

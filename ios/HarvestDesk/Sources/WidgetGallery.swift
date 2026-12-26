@@ -3,12 +3,8 @@ import WidgetKit
 
 /// The widget's faces drawn inside the app, for the CI screenshots (-tab gallery).
 struct WidgetGallery: View {
-    @EnvironmentObject var store: Store
-
-    private var entry: FarmEntry {
-        let groups = store.groups(at: .now).filter { store.follow.contains($0.key) }.sorted { $0.sortKey < $1.sortKey }
-        return FarmEntry(date: .now, groups: groups, readAt: store.fetchedAt, empty: groups.isEmpty)
-    }
+    /// What the app's page handed over (sample data the first time).
+    private var entry: FarmEntry { Provider.entries(from: .now).first ?? Provider.sample }
 
     private func face(_ family: WidgetFamily, _ w: CGFloat, _ h: CGFloat) -> some View {
         HarvestWidgetView(entry: entry, forced: family)

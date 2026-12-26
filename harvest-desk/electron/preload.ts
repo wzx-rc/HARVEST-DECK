@@ -5,6 +5,7 @@ const bridge: HarvestBridge = {
   getState: () => ipcRenderer.invoke("state:get"),
   refresh: (full?: boolean) => ipcRenderer.invoke("state:refresh", full),
   importHistory: () => ipcRenderer.invoke("history:import"),
+  exportHistory: () => ipcRenderer.invoke("history:export"),
   getSettings: () => ipcRenderer.invoke("settings:get"),
   saveSettings: (s) => ipcRenderer.invoke("settings:save", s),
   onState: (cb) => {

@@ -14,17 +14,17 @@ struct Provider: TimelineProvider {
     func placeholder(in context: Context) -> FarmEntry { Self.sample }
 
     func getSnapshot(in context: Context, completion: @escaping (FarmEntry) -> Void) {
-        completion(entries(from: .now).first ?? Self.sample)
+        completion(Self.entries(from: .now).first ?? Self.sample)
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<FarmEntry>) -> Void) {
-        let list = entries(from: .now)
+        let list = Self.entries(from: .now)
         // A new entry at each change, then ask again in 30 min.
         completion(Timeline(entries: list.isEmpty ? [Self.emptyEntry] : list, policy: .after(.now.addingTimeInterval(1800))))
     }
 
     /// One entry now, then one at each moment a followed group becomes ready (next 12 h, at most 30).
-    private func entries(from now: Date) -> [FarmEntry] {
+    static func entries(from now: Date) -> [FarmEntry] {
         guard let s = SharedStore.load() else { return [] }
         let follow = s.follow.isEmpty ? s.meta.map(\.key) : s.follow
         let timers = s.timers.filter { follow.contains($0.group) }

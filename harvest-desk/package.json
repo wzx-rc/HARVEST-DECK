@@ -11,7 +11,7 @@
     "start": "npm run build && node scripts/ensure-electron.mjs && electron .",
     "test": "vitest run",
     "dist": "npm run build && electron-builder --win nsis",
-    "mobile:core": "vite build -c vite.mobile.config.mts"
+    "mobile": "tsc --noEmit && vite build --outDir ../ios/HarvestDesk/Web --emptyOutDir"
   },
   "license": "UNLICENSED",
   "dependencies": {
