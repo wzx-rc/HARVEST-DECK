@@ -841,6 +841,8 @@ html.ios .iconbtn,html.ios .bell{min-width:40px;min-height:40px}
 html.ios input,html.ios select,html.ios textarea{font-size:16px}
 html.ios .field input{min-height:44px;border-radius:8px}
 html.ios .yk-drop{border-style:solid}
+html.ios .yk-table{font-size:13px}
+html.ios .yk-table th,html.ios .yk-table td{padding-left:4px;padding-right:4px}
 /* No hover on a tablet: the tabs keep their names. */
 @media (min-width:701px) and (max-width:900px){
   html.ios .app{grid-template-columns:200px minmax(0,1fr)}
