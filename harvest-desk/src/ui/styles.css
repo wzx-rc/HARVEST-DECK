@@ -717,7 +717,7 @@ html.widget-mode #root{height:100%}
 .pace b{font-size:18px}
 /* Shrines: how an idea reaches its weekly gain */
 .how{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
-.how-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:10px;margin:10px 0}
+.how-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:10px;margin:10px 0}
 .how-tile{background:var(--raise);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .how-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
 .how-head b{font-size:15px}
@@ -818,3 +818,77 @@ html.widget-mode #root{height:100%}
 .big-figure{font-family:var(--display);font-weight:800;font-size:40px;line-height:1;margin:10px 0 8px;font-variant-numeric:tabular-nums}
 .banner.global-up{border-left-color:var(--sheep)}
 .banner.global-down{border-left-color:var(--loss)}
+
+/* ---- iPhone and iPad app (html.ios, set in main.tsx) ---- */
+.filebtn{position:relative;display:inline-flex;align-items:center;overflow:hidden}
+.filebtn input{position:absolute;inset:0;opacity:0;font-size:0}
+.filebtn:focus-within{outline:2px solid var(--text);outline-offset:1px}
+.pn,.pn-back{display:none}
+html.ios,html.ios body,html.ios #root{height:100%;overflow:hidden;overscroll-behavior:none}
+html.ios{-webkit-text-size-adjust:100%}
+html.ios body{-webkit-tap-highlight-color:transparent}
+html.ios .page{height:100%;display:flex;flex-direction:column;background:#160f12}
+html.ios button,html.ios .kpi,html.ios h1,html.ios h2,html.ios h3,html.ios label{-webkit-user-select:none;user-select:none}
+html.ios button,html.ios a,html.ios label{touch-action:manipulation}
+html.ios .app{min-height:0;flex:1;padding-top:env(safe-area-inset-top,0px)}
+html.ios .rail{position:static;height:auto;min-height:0;overflow-y:auto;padding:10px 8px calc(12px + env(safe-area-inset-bottom,0px)) calc(8px + env(safe-area-inset-left,0px))}
+html.ios .rail .nav-item{height:44px;flex:none}
+html.ios .main{min-height:0;scrollbar-gutter:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding-bottom:calc(32px + env(safe-area-inset-bottom,0px));padding-right:calc(24px + env(safe-area-inset-right,0px));padding-left:24px}
+html.ios .btn{min-height:40px;border-radius:10px;cursor:pointer}
+html.ios .seg .btn{min-height:36px}
+html.ios .iconbtn,html.ios .bell{min-width:40px;min-height:40px}
+/* Under 16px, iOS zooms the page when a field is tapped. */
+html.ios input,html.ios select,html.ios textarea{font-size:16px}
+html.ios .field input{min-height:44px;border-radius:8px}
+html.ios .yk-drop{border-style:solid}
+@media (hover:none){
+  .btn:hover{background:var(--raise)}.btn.primary:hover,.seg .btn[aria-pressed="true"]:hover{background:var(--gold)}
+  .toggle:hover,.move:hover,.iconbtn:hover{background:transparent}
+  .toggle[aria-pressed="true"]:hover{background:color-mix(in srgb,var(--gold) 8%,transparent)}
+}
+@media (max-width:700px){
+  html.ios .app{grid-template-columns:minmax(0,1fr)}
+  html.ios .rail{display:none}
+  html.ios .main{border:0;border-radius:0;background:var(--ground);padding:14px 14px 24px;gap:14px}
+  html.ios .card,html.ios .kpi{padding:16px;border-radius:14px}
+  html.ios .top{align-items:center;gap:8px 10px;margin-bottom:0}
+  html.ios .top .spacer{flex:0;display:none}
+  html.ios .top .heading{flex:1 1 100%}
+  html.ios .top .farm{display:none}
+  html.ios .ticker{min-height:40px;border-radius:10px;flex:1;justify-content:center;font-size:12.5px}
+  html.ios .update{width:auto;flex:1;align-items:stretch}
+  html.ios .update .dim.small{display:none}
+  html.ios .pn{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));flex:none;background:#160f12;border-top:1px solid var(--line);padding:6px 4px calc(4px + env(safe-area-inset-bottom,0px));position:relative;z-index:31}
+  html.ios .pn button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:46px;border:0;background:transparent;color:var(--dim);font:inherit;font-size:11px;font-weight:500;padding:0}
+  html.ios .pn button[aria-current="true"]{color:var(--gold)}
+  html.ios .pn-back{display:flex;align-items:flex-end;position:fixed;inset:0;z-index:30;background:rgba(10,6,8,.6);padding-bottom:calc(57px + env(safe-area-inset-bottom,0px))}
+  html.ios .pn-sheet{width:100%;max-height:75%;overflow-y:auto;overscroll-behavior:contain;background:var(--surface);border-top:1px solid var(--line-strong);border-radius:18px 18px 0 0;padding:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  html.ios .pn-sheet button{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--raise);color:var(--text);font:inherit;font-size:14px;text-align:left}
+  html.ios .pn-sheet button svg{flex:none;color:var(--dim)}
+  html.ios .pn-sheet button[aria-current="true"]{border-color:var(--gold)}
+  html.ios .pn-sheet button[aria-current="true"] svg{color:var(--gold)}
+  html.ios .kpis,html.ios .kpis.four,html.ios .kpis.five{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  html.ios .kpis>.kpi:last-child:nth-child(odd){grid-column:1/-1}
+  html.ios .kpi{padding:12px 14px}
+  html.ios .kpi .v{font-size:23px}
+  html.ios .kpi .v .fl-eq,html.ios .kpi .v .usd{display:block;margin:0;font-size:13px;line-height:18px}
+  html.ios .kpi .d{min-height:0}
+  html.ios .card .top2+.hint,html.ios .card .seg+.hint{margin-top:10px}
+  html.ios .card>.hint{margin-bottom:10px}
+  html.ios .prices .top2 .seg{margin-left:0}
+  html.ios .price-row{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 0}
+  html.ios .price-row .price-now{grid-row:1;grid-column:2}
+  html.ios .price-row .spark{height:36px}
+  html.ios .goal-gain.large{margin-left:0}
+  html.ios .goal-step.pick{margin:0;padding:8px 6px;min-height:40px}
+  html.ios .xp-list li{align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+  html.ios .xp-list li:first-child{border-top:0}
+  html.ios .xp-list .t b,html.ios .xp-list .t .dim{display:block;margin-left:0}
+  html.ios .xp-list .n{white-space:normal;max-width:42%;text-align:right}
+  html.ios .xp-list .n b{display:block}
+  html.ios .goal-n-gap{display:none}
+  html.ios .how-tile{overflow-x:auto}
+  html.ios .how-sum .op{display:none}
+  html.ios .yk-view{padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px))}
+  html.ios .move .t span{white-space:normal}
+}

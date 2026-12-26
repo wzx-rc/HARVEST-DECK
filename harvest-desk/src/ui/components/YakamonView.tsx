@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { dayKey, dayLabel, groupByDay, isImageName, type YakaData, type YakaFile, type YakaShot, type YakaTab } from "../../core/yakamon";
 import { Icon } from "../icons";
 import { YakaOverview } from "./YakaOverview";
-import { bridge } from "../useAppState";
+import { bridge, isPhone } from "../useAppState";
 import { usePersisted } from "../usePersisted";
 
 const time = (t: number) => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
@@ -142,8 +142,8 @@ export function YakamonView() {
       >
         <span className="yk-drop-icon" aria-hidden="true"><Icon name="image" size={26} /></span>
         <div className="yk-drop-text">
-          <strong>{busy ? "Rangement…" : "Glisse tes captures ici"}</strong>
-          <span className="dim small">ou colle-les avec Ctrl+V. Chacune est rangée au jour où elle a été prise.</span>
+          <strong>{busy ? "Rangement…" : isPhone() ? "Ajoute tes captures" : "Glisse tes captures ici"}</strong>
+          <span className="dim small">{isPhone() ? "Choisis-les dans tes photos." : "ou colle-les avec Ctrl+V."} Chacune est rangée au jour où elle a été prise.</span>
         </div>
         <button className="btn primary" onClick={() => input.current?.click()}>Choisir des images</button>
         <input ref={input} type="file" accept="image/*" multiple hidden
@@ -153,9 +153,9 @@ export function YakamonView() {
       <div className="top2">
         <span className="dim small">
           {shots.length ? `${plural(shots.length, "capture")} sur ${plural(days.length, "jour")}. ` : ""}
-          Gardées sur ce PC, un dossier par jour. Rien n'est lu depuis le jeu.
+          Gardées sur {isPhone() ? "cet appareil" : "ce PC"}, un dossier par jour. Rien n'est lu depuis le jeu.
         </span>
-        {bridge() ? <button className="btn yk-btn" onClick={() => openFolder()}>Ouvrir le dossier</button> : null}
+        {bridge() && !isPhone() ? <button className="btn yk-btn" onClick={() => openFolder()}>Ouvrir le dossier</button> : null}
       </div>
 
       {!days.length ? (
@@ -166,7 +166,7 @@ export function YakamonView() {
             <h3>{dayLabel(d.day)}</h3>
             <span className="dim small">{plural(d.shots.length, "capture")}</span>
             <span className="grow" />
-            {bridge() ? <button className="btn yk-btn" onClick={() => openFolder(d.day, d.shots[0].tab)}>Dossier {d.day}</button> : null}
+            {bridge() && !isPhone() ? <button className="btn yk-btn" onClick={() => openFolder(d.day, d.shots[0].tab)}>Dossier {d.day}</button> : null}
           </header>
           <div className="yk-grid">
             {d.shots.map((s) => (

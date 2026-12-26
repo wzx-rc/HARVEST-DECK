@@ -36,15 +36,6 @@ export class SflClient {
   }
 }
 
-/** Keeps only the counters the engine reads, to keep history files small. */
-export function trimActivity(fa: Record<string, number>): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const [k, v] of Object.entries(fa)) {
-    if (/(Mined|Crafted|Fed|Collected|Harvested|Planted|Seed Bought|Chopped|Fertilised|Gems Spent)$/.test(k)) out[k] = v;
-  }
-  return out;
-}
-
 /**
  * Reads one nightly dump (≈ 800 MB compressed, streamed, nothing saved to disk)
  * and returns this farm's row: its state and the time of its last action.

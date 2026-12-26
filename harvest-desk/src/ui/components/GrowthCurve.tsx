@@ -1,6 +1,7 @@
+import { CHART_W } from "../chartSize";
 import { MONTH, fmt, nf } from "../format";
 
-const W = 760, H = 260, L = 56, RP = 16, T = 14, B = 30;
+const W = CHART_W, H = 260, L = 56, RP = 16, T = 14, B = 30;
 
 /** Cumulative gains over 12 months: current pace vs. chosen options with purchases deducted. */
 export function GrowthCurve({ base, total, cost }: { base: number; total: number; cost: number }) {

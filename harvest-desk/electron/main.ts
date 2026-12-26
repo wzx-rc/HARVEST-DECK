@@ -1,19 +1,18 @@
-import { app, BrowserWindow, ipcMain, nativeTheme, net, Notification, protocol, screen, shell } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, net, Notification, protocol, screen, shell } from "electron";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { dayKey, fileNameFor, isDayKey, isImageName, isYakaTab, parseYakaData, safeId, YAKA_TABS, type YakaFile, type YakaShot, type YakaTab } from "../src/core/yakamon";
+import { dayKey, fileNameFor, isDayKey, isImageName, isYakaTab, parseYakaData, safeId, YAKA_TABS, type YakaData, type YakaFile, type YakaShot, type YakaTab } from "../src/core/yakamon";
 import type { Market } from "../src/core/engine";
 import type { Farm, Order } from "../src/core/farm";
-import { type FarmMeta, ledgerFromMetas, metaOf, restBetween, thinMetas } from "../src/core/ledger";
+import { applyReading, type Journal, journalLedger, makeBackup, nearestRate as rateNear } from "../src/core/journal";
+import { type FarmMeta, restBetween } from "../src/core/ledger";
 import { collectionFor, floorOfKey, mergeTrades, tradesBetween, type NftTrade } from "../src/core/nftActivity";
 import { parseMarket } from "../src/core/market";
 import type { AppState, ManualEntry, ManualNft, Settings, Snapshot, WidgetConfig } from "../src/shared/types";
-import { mergeRemoteReads, parseRemoteReads, updateProcs, type ProcLog } from "../src/core/procs";
+import { mergeRemoteReads, parseRemoteReads, type ProcLog } from "../src/core/procs";
 import { farmTimers, TIMER_FAMILIES, TIMER_GROUPS, type TimerGroup } from "../src/core/timers";
-import { SflClient, cleanKey, farmFromDump, trimActivity } from "./sfl";
-import { ownedSpeed } from "../src/core/catchup";
-import { trackedPrices } from "../src/core/resourcePrices";
+import { SflClient, cleanKey, farmFromDump } from "./sfl";
 import { installCrashHandlers, log, logDir, setSecrets } from "./log";
 
 // Same data folder for `npm start` and the installed app (the installer may rename the app).
@@ -26,9 +25,7 @@ if (process.platform === "win32") app.setAppUserModelId("com.wzx.harvestdesk");
 
 const FARM_EVERY = 10 * 60_000;
 const MARKET_EVERY = 6 * 3_600_000;
-const KEEP_DAYS = 35;
 const HOUR = 3_600_000;
-const MAX_ORDERS = 3000;
 /** Readings made every 10 minutes by the GitHub task (.github/workflows/money-tree.yml), app open or not. */
 const REMOTE_GLOBAL = process.env.HD_REMOTE_GLOBAL || "https://raw.githubusercontent.com/wzx-rc/HARVEST-DECK/procs-data/global.json";
 const REMOTE_READS = process.env.HD_REMOTE_READS || "https://raw.githubusercontent.com/wzx-rc/HARVEST-DECK/procs-data/reads.jsonl";
@@ -64,6 +61,10 @@ function yakaList(): YakaShot[] {
     }
   }
   return out;
+}
+
+function yakaData(): YakaData {
+  try { return parseYakaData(JSON.parse(readFileSync(join(yakaDir(), "data.json"), "utf8").replace(/^\uFEFF/, ""))); } catch { return {}; }
 }
 
 function yakaAdd(tab: YakaTab, files: YakaFile[]): YakaShot[] {
@@ -121,18 +122,8 @@ let nfts: NftTrade[] = (() => {
 function saveNfts(list: NftTrade[]) { writeJson("nft.json", { v: NFT_VERSION, trades: list }); }
 const nftList = () => nfts.filter((t) => !t.hidden);
 
-/** $ per FLOWER of the reading closest to `at` (within a day), else today's. */
-function nearestRate(at: number): number | undefined {
-  const m = metas.reduce<FarmMeta | undefined>((p, x) => (!p || Math.abs(x.at - at) < Math.abs(p.at - at) ? x : p), undefined);
-  return m && Math.abs(m.at - at) < 86_400_000 ? m.usd : state?.market?.flowerUsd;
-}
-
-/** Ledger = moves found between readings + moves typed by hand. */
-function ledger() {
-  const auto = ledgerFromMetas(metas);
-  const hand = manual.map((m) => ({ id: m.id, at: m.at, kind: "manual" as const, usd: m.usd, label: m.label }));
-  return [...auto, ...hand].sort((a, b) => b.at - a.at);
-}
+const nearestRate = (at: number) => rateNear(metas, at, state?.market?.flowerUsd);
+const ledger = () => journalLedger({ metas, manual });
 
 let state: AppState = {
   mode: "live", status: "idle", snapshots: readJson<Snapshot[]>("snapshots.json", []),
@@ -147,41 +138,19 @@ function publish(patch: Partial<AppState>) {
   return state;
 }
 
-/** Keeps one counters snapshot per hour over the last 35 days. */
-function addSnapshot(s: Snapshot) {
-  const cutoff = Date.now() - KEEP_DAYS * 86_400_000;
-  const list = [...state.snapshots.filter((x) => x.at > cutoff && Math.floor(x.at / HOUR) !== Math.floor(s.at / HOUR)), s]
-    .sort((a, b) => a.at - b.at);
-  writeJson("snapshots.json", list);
-  return list;
-}
+const journal = (): Journal => ({ snapshots: state.snapshots, metas, manual, orders, procs, nfts });
 
 /** Stores what one farm reading tells: counters, ledger reading, delivery orders. */
 function record(at: number, farm: Farm & { farmActivity?: Record<string, number> }, market: Market) {
-  const snapshots = addSnapshot({ at, mt: Number(farm.bumpkin?.skills?.["Money Tree"] ?? 0), own: ownedSpeed(farm), farmActivity: trimActivity(farm.farmActivity ?? {}) });
-  const meta = metaOf(farm, at, market);
-  // Resource prices only for a live reading: imported dumps are read with today's market.
-  if (Date.now() - at < 3_600_000) meta.prices = trackedPrices(market);
-  // NFT trades are read between the latest reading and this one, before thinning merges them.
-  const prev = metas.reduce<FarmMeta | undefined>((p, m) => (m.at < at && (!p || m.at > p.at) ? m : p), undefined);
-  if (prev && metas.every((m) => m.at <= at)) {
-    const found = tradesBetween(prev, meta, restBetween(prev, meta), floorOfKey(market));
-    if (found.length) { nfts = mergeTrades(nfts, found); saveNfts(nfts); }
-  }
-  metas = thinMetas([...metas.filter((m) => m.at !== at), meta], Date.now());
+  const before = procs, next = applyReading(journal(), at, farm, market, Date.now());
+  if (next.nfts !== nfts) { nfts = next.nfts; saveNfts(nfts); }
+  ({ metas, orders, procs } = next);
+  writeJson("snapshots.json", next.snapshots);
   writeJson("metas.json", metas);
-  const byId = new Map(orders.map((o) => [o.id, o]));
-  for (const o of farm.delivery?.orders ?? []) if (Object.keys(o.items ?? {}).length) byId.set(o.id, o);
-  orders = [...byId.values()].sort((a, b) => b.createdAt - a.createdAt).slice(0, MAX_ORDERS);
   writeJson("orders.json", orders);
-  // Pops are read from live readings only: an old nightly dump would open a gap in the log.
-  if (Date.now() - at < 30 * 60_000) {
-    const nextProcs = updateProcs(procs, farm as any, at);
-    if (!procs || nextProcs.events.length !== procs.events.length) writeJson("procs.json", nextProcs);
-    procs = nextProcs;
-  }
-  state.snapshots = snapshots;
-  return { snapshots, orders, ledger: ledger(), procs: procs ?? undefined, nft: nftList() };
+  if (procs && (!before || procs.events.length !== before.events.length)) writeJson("procs.json", procs);
+  state.snapshots = next.snapshots;
+  return { snapshots: next.snapshots, orders, ledger: ledger(), procs: procs ?? undefined, nft: nftList() };
 }
 
 /** Pulls the GitHub readings into the Money Tree log. Missing file or offline: nothing changes. */
@@ -491,8 +460,14 @@ app.whenReady().then(() => {
     return readJson<unknown>("global.json", null);
   });
   ipcMain.handle("flower:history", () => metas.filter((m) => m.usd > 0).map((m) => ({ at: m.at, usd: m.usd })));
-  ipcMain.handle("yakamon:data", () => {
-    try { return parseYakaData(JSON.parse(readFileSync(join(yakaDir(), "data.json"), "utf8").replace(/^\uFEFF/, ""))); } catch { return {}; }
+  ipcMain.handle("yakamon:data", () => yakaData());
+  /** The whole history in one file, for the iPhone and iPad app. The API key is not in it. */
+  ipcMain.handle("history:export", async () => {
+    const opts = { title: "Historique pour l'iPhone et l'iPad", defaultPath: join(app.getPath("documents"), "Harvest Desk - historique.json"), filters: [{ name: "Historique Harvest Desk", extensions: ["json"] }] };
+    const r = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts);
+    if (r.canceled || !r.filePath) return null;
+    writeFileSync(r.filePath, JSON.stringify(makeBackup(journal(), yakaData(), Date.now())));
+    return r.filePath;
   });
   ipcMain.handle("yakamon:add", (_e, tab: YakaTab, files: YakaFile[]) => yakaAdd(tab, files));
   ipcMain.handle("yakamon:remove", (_e, id: string) => {

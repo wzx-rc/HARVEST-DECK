@@ -6,7 +6,7 @@ options:
   developmentLanguage: fr
 settings:
   base:
-    MARKETING_VERSION: "1.0"
+    MARKETING_VERSION: "2.0"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
     DEVELOPMENT_TEAM: ""
@@ -17,7 +17,11 @@ targets:
     platform: iOS
     sources:
       - path: HarvestDesk
-        excludes: ["Resources/Fonts/**", "*.entitlements", "Info.plist"]
+        excludes: ["Resources/Fonts/**", "Web/**", "*.entitlements", "Info.plist"]
+      # The interface, built from harvest-desk by `npm run mobile`.
+      - path: HarvestDesk/Web
+        type: folder
+        buildPhase: resources
       - path: HarvestDesk/Resources/Fonts
         type: folder
         buildPhase: resources
@@ -36,13 +40,14 @@ targets:
         CFBundleDisplayName: Harvest Desk
         CFBundleDevelopmentRegion: fr
         UILaunchScreen:
-          UIColorName: AccentColor
+          UIColorName: Ground
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIAppFonts: [Fonts/BricolageGrotesque-SemiBold.ttf, Fonts/BricolageGrotesque-Bold.ttf, Fonts/InstrumentSans-Regular.ttf, Fonts/InstrumentSans-SemiBold.ttf]
         ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: Pour prendre en photo une capture à ranger dans Yakamon.
     dependencies:
       - target: HarvestWidget
   HarvestWidget:

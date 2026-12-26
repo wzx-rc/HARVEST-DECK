@@ -1,3 +1,4 @@
+import { CHART_W } from "../chartSize";
 import { resourceSales } from "../../core/ledger";
 import type { LedgerEntry } from "../../core/ledger";
 import { dayLabel, fmt, usd } from "../format";
@@ -7,7 +8,7 @@ const fl = (v: number) => `${fmt(v, v >= 100 ? 0 : 1)} FL`;
 /** FLOWER really cashed from selling resources (NFT trades left out), with a 7-day moving average. */
 export function SalesCard({ ledger, now, rate }: { ledger: LedgerEntry[]; now: number; rate: number }) {
   const s = resourceSales(ledger, now);
-  const W = 760, H = 120, L = 8, R = 8, T = 10, B = 18;
+  const W = CHART_W, H = 120, L = 8, R = 8, T = 10, B = 18;
   const hi = Math.max(1, ...s.days.map((d) => Math.max(d.fl, d.avg7)));
   const n = Math.max(1, s.days.length), bw = (W - L - R) / n;
   const y = (v: number) => T + (1 - v / hi) * (H - T - B);

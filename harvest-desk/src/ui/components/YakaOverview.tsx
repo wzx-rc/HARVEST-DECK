@@ -1,3 +1,4 @@
+import { CHART_W } from "../chartSize";
 import { useMemo, useState } from "react";
 import { dayKey, dayLabel } from "../../core/yakamon";
 import { balanceWindow, dailyGains, priceSeries, type GainDay, type PriceSeries, type YakaData } from "../../core/yakamon-data";
@@ -5,7 +6,7 @@ import { fmt, signed } from "../format";
 import { usePersisted } from "../usePersisted";
 import { YakaDashboard } from "./YakaDashboard";
 
-const W = 760, H = 260, L = 56, RP = 90, T = 16, B = 30;
+const W = CHART_W, H = 260, L = 56, RP = 90, T = 16, B = 30;
 const COLORS: Record<string, string> = { Lumber: "var(--wood)", "Iron Ore": "var(--ore)", "Clay Bricks": "var(--fruit)" };
 const SPARE = ["var(--glass)", "var(--honey)", "var(--sheep)", "var(--sky)"];
 const colorOf = (item: string, i: number) => COLORS[item] ?? SPARE[i % SPARE.length];

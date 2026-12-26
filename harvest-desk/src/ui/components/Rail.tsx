@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Icon } from "../icons";
 
 export type View = "revenue" | "prices" | "timers" | "value" | "procs" | "market" | "deliveries" | "skills" | "xp" | "shrines" | "inferno" | "ledger" | "nft" | "global" | "yakamon" | "settings";
@@ -39,5 +40,43 @@ export function Rail({ view, onView }: { view: View; onView: (v: View) => void }
       <span className="grow" />
       {item("settings", "Réglages", "settings")}
     </nav>
+  );
+}
+
+/** The tabs under the thumb on a phone; the others are behind "Plus". */
+const PINNED: { v: View; label: string }[] = [
+  { v: "revenue", label: "Dashboard" }, { v: "timers", label: "Minuteurs" }, { v: "market", label: "Marché" }, { v: "deliveries", label: "Livraisons" },
+];
+
+/** Bottom bar for phones (shown by CSS on narrow screens of the iOS app). */
+export function PhoneNav({ view, onView }: { view: View; onView: (v: View) => void }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [view]);
+  const go = (v: View) => { setOpen(false); onView(v); };
+  const all = [...VIEWS, { v: "settings" as View, label: "Réglages", icon: "settings" }];
+  const pinned = PINNED.some((p) => p.v === view);
+  return (
+    <>
+      {open ? (
+        <div className="pn-back" onClick={() => setOpen(false)}>
+          <div className="pn-sheet" role="dialog" aria-modal="true" aria-label="Tous les onglets" onClick={(e) => e.stopPropagation()}>
+            {all.map((m) => (
+              <button key={m.v} aria-current={view === m.v} onClick={() => go(m.v)}><Icon name={m.icon} size={20} /><span>{m.label}</span></button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      <nav className="pn" aria-label="Navigation">
+        {PINNED.map((p) => (
+          <button key={p.v} aria-current={!open && view === p.v} onClick={() => go(p.v)}>
+            <Icon name={VIEWS.find((m) => m.v === p.v)!.icon} size={22} /><span>{p.label}</span>
+          </button>
+        ))}
+        <button aria-current={open || !pinned} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" /></svg>
+          <span>Plus</span>
+        </button>
+      </nav>
+    </>
   );
 }

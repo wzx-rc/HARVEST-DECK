@@ -5,7 +5,7 @@ name: App iPhone et iPad (.ipa)
 on:
   workflow_dispatch:
   push:
-    branches: [main, claude/project-thread-u21pvl]
+    branches: [main]
     paths: ["ios/**", "harvest-desk/src/**", ".github/workflows/ios.yml"]
 
 permissions:
@@ -26,11 +26,11 @@ jobs:
         with:
           node-version: 22
 
-      - name: Calculs de l'app PC pour iOS (core.js)
+      - name: Interface de l'app PC pour iOS
         working-directory: harvest-desk
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          npm run mobile:core
+          npm run mobile
 
       - name: Projet Xcode
         working-directory: ios
@@ -76,9 +76,11 @@ jobs:
           node -e '
             const fx = require("../harvest-desk/src/demo/fixture.json"), fs = require("fs");
             fs.mkdirSync("demo", { recursive: true });
-            fs.writeFileSync("demo/farm.json", JSON.stringify({ farm: fx.farm, id: fx.farmId }));
-            fs.writeFileSync("demo/market.json", JSON.stringify(fx.market));
-            fs.writeFileSync("demo/snapshots.json", JSON.stringify(fx.snapshots));'
+            const put = (n, v) => fs.writeFileSync(`demo/${n}.json`, JSON.stringify(v)), at = Date.now();
+            put("settings", { farmId: String(fx.farmId) });
+            put("farm", { farm: fx.farm, id: fx.farmId, at });
+            put("market", { at, market: fx.market });
+            put("journal", { snapshots: fx.snapshots, metas: fx.metas, orders: fx.orders });'
           pick() { xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for r in sorted(d, reverse=True) if 'iOS' in r for x in d[r] if x['name'].startswith(sys.argv[1])))" "$1"; }
           mkdir -p shots
           for dev in "iPhone 16 Pro" "iPad Pro 13"; do
@@ -91,7 +93,7 @@ jobs:
             mkdir -p "$DATA/Library/Application Support"
             cp demo/*.json "$DATA/Library/Application Support/"
             name=$(echo "$dev" | tr ' ' '-')
-            for tab in timers revenue procs value settings gallery; do
+            for tab in revenue timers market xp global settings gallery; do
               xcrun simctl launch "$U" com.wzx.harvestdesk -tab $tab >/dev/null
               sleep 7
               xcrun simctl io "$U" screenshot "shots/$name-$tab.png" >/dev/null

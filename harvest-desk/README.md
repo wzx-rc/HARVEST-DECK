@@ -39,6 +39,12 @@ Au début, il n'y a qu'une photo. L'app remplit alors l'historique avec les sauv
 
 L'API limite à environ une requête toutes les 5 secondes. L'app espace ses appels de 5,5 s et attend 10 s après un refus 429.
 
+## iPhone et iPad
+
+L'app iOS (`ios/`) montre les mêmes écrans que l'app PC : `npm run mobile` construit l'interface dans `ios/HarvestDesk/Web`, et `src/mobile/phone.ts` y joue le rôle du process principal. Swift garde la clé API dans le trousseau, appelle l'API, range les fichiers, envoie les notifications et remplit le widget. Le workflow « App iPhone et iPad (.ipa) » compile l'app, sans signature.
+
+L'historique du PC passe par un fichier : Réglages, « Créer le fichier » sur le PC, puis « Choisir le fichier » sur l'iPhone ou l'iPad. La clé API n'est pas dedans.
+
 ## Développer
 
 ```bash

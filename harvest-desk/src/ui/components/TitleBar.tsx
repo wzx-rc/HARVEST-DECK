@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { WindowInfo } from "../../shared/types";
 import { Icon } from "../icons";
-import { bridge } from "../useAppState";
+import { bridge, isPhone } from "../useAppState";
 
 /**
  * The window's own title bar (the system frame is hidden). The whole bar drags the window;
@@ -11,7 +11,7 @@ export function TitleBar({ status }: { status?: string }) {
   const b = bridge();
   const [w, setW] = useState<WindowInfo>({ maximized: false, pinned: false });
   useEffect(() => b?.onWindow(setW), [b]);
-  if (!b) return null;
+  if (!b || isPhone()) return null;
   const act = (a: "minimize" | "maximize" | "close" | "pin") => () => b.windowAction(a);
 
   return (

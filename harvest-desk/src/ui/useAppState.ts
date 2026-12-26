@@ -8,6 +8,9 @@ declare global { interface Window { harvest?: HarvestBridge } }
 /** The Electron bridge, or undefined when the page runs in a plain browser. */
 export const bridge = (): HarvestBridge | undefined => window.harvest;
 
+/** True inside the iPhone and iPad app. */
+export const isPhone = () => bridge()?.platform === "ios";
+
 const sortLedger = (l: LedgerEntry[]) => [...l].sort((a, b) => b.at - a.at);
 
 async function demoState(): Promise<AppState> {
